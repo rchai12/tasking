@@ -248,6 +248,8 @@ No tool approves or declines a proposal. A tool returns refusals as a constant c
 
 `docket run` runs the API, the reminder loop and the calendar queue in one process, as a launchd LaunchAgent with `RunAtLoad` and `KeepAlive`, like the email service. The Mac never sleeps. `docket status` shows the last loop time, queued sends and open problems.
 
+**`docket run` (Phase 5g).** `service.run_service(settings, *, notifier, say)` checks the home zone, then builds the API (`server.build_app`), and only then installs a SIGTERM and SIGINT handler that sets the loop's stop event. It serves with uvicorn in the main thread, which takes the signals, and, when a notifier is given, runs `run_loop` in a `docket-loop` thread with its own store and `DOCKET_DIGEST_TIME` (`HH:MM`, default 07:00). When the server stops, the loop is stopped and joined and the earlier handlers come back, so a signal ends the process with exit 0. uvicorn re-raises a caught signal once it has shut down, so without that handler SIGTERM would end the process at once (exit 143). A loop thread that ends on an error leaves the API serving, silently; `docket status` shows the stale pass. Until Stage 4 no notifier exists: `docket run` serves the API and says reminders wait for Discord. `docket serve` still runs the API alone.
+
 ## Failure handling
 
 | Failure | Outcome |
