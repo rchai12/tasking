@@ -382,3 +382,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - None
+
+## Phase 5g: docket run (2026-12-21)
+- Tests: 1995 -> 2030 (given 34)
+- New public names: docket.config: DIGEST_TIME_MESSAGE, Settings.digest_time; docket.service: LOOP_THREAD, NO_NOTIFIER_LINE, run_service; docket.cli: run
+- Changed files: 8
+- Deviations:
+  - None
+- Follow-ups:
+  - The start command showed 1996 passed, not the spec's 1995.

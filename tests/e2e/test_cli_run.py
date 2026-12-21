@@ -22,7 +22,6 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_run_says_where_and_that_reminders_wait(
     fake_keychain: FakeKeychain, ran: list, tmp_path: Path
 ) -> None:
@@ -38,7 +37,6 @@ def test_run_says_where_and_that_reminders_wait(
         assert db.execute("SELECT count(*) FROM loop_status").fetchone() == (0,)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     ("setup", "message"),
     [
@@ -79,7 +77,6 @@ def test_run_refuses_to_start(
     assert ran == []
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_missing_zone_leaves_no_data_folder(
     fake_keychain: FakeKeychain, ran: list, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

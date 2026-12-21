@@ -20,6 +20,7 @@ from docket.deadlines import (
 )
 from docket.keychain import KeychainUnavailable
 from docket.server import ServeError, build_app, run_app
+from docket.service import run_service
 from docket.store import UNCHANGED, Store, StoreError, Task, open_store
 from docket.views import (
     change_text,
@@ -62,6 +63,14 @@ def _callback() -> None:
 @app.command()
 def version() -> None:
     print(f"docket {__version__}")
+
+
+@app.command()
+def run() -> None:
+    try:
+        run_service(get_settings(), notifier=None, say=print)
+    except (ConfigError, KeychainUnavailable, ServeError, StoreError) as error:
+        _fail(str(error))
 
 
 @app.command()

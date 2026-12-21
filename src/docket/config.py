@@ -1,15 +1,17 @@
+from datetime import time
 from pathlib import Path
 
 from pydantic import Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from docket import domain
+from docket import domain, parsing
 
 DATA_DIR_MESSAGE = "DOCKET_DATA_DIR must be an absolute path"
 TIME_ZONE_MESSAGE = "DOCKET_TIME_ZONE must be a time zone name"
 TIME_ZONE_UNSET_MESSAGE = "DOCKET_TIME_ZONE is not set"
 WORK_MINUTES_MESSAGE = "DOCKET_WORK_MINUTES must be 5 to 720"
 WEB_PORT_MESSAGE = "DOCKET_WEB_PORT must be 1024 to 65535"
+DIGEST_TIME_MESSAGE = "DOCKET_DIGEST_TIME must be HH:MM"
 SETTINGS_MESSAGE = "Invalid docket settings."
 
 _FIELD_MESSAGES = (
@@ -17,6 +19,7 @@ _FIELD_MESSAGES = (
     ("time_zone", TIME_ZONE_MESSAGE),
     ("work_minutes", WORK_MINUTES_MESSAGE),
     ("web_port", WEB_PORT_MESSAGE),
+    ("digest_time", DIGEST_TIME_MESSAGE),
 )
 
 
@@ -35,6 +38,17 @@ class Settings(BaseSettings):
     time_zone: str | None = None
     work_minutes: int = Field(default=60, ge=domain.WORK_MINUTES_MIN, le=domain.WORK_MINUTES_MAX)
     web_port: int = Field(default=8767, ge=1024, le=65535)
+    digest_time: time = time(7)
+
+    @field_validator("digest_time", mode="before")
+    @classmethod
+    def _digest_time(cls, value: object) -> time:
+        if isinstance(value, time):
+            return value
+        try:
+            return parsing.parse_time(value)
+        except parsing.ParseError:
+            raise ValueError(DIGEST_TIME_MESSAGE) from None
 
     @field_validator("data_dir", mode="before")
     @classmethod

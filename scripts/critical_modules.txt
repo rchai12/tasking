@@ -29,3 +29,4 @@ _store_loop.py
 reads.py
 writes.py
 mcp_server/server.py
+service.py

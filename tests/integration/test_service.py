@@ -72,7 +72,6 @@ def overdue_task(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_without_a_notifier_only_the_api_runs(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -91,7 +90,6 @@ def test_without_a_notifier_only_the_api_runs(
         assert opened.loop_status() is None
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     ("setting", "digest"),
     [("09:15", True), ("17:00", False), (None, True)],
@@ -137,7 +135,6 @@ def test_with_a_notifier_the_loop_runs_beside_the_api(
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_the_loop_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -156,7 +153,6 @@ def test_the_loop_opens_its_own_store_in_its_own_thread(
     assert opened_in == [LOOP]
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_loop_that_cannot_start_leaves_the_api_serving_and_says_nothing(
     ready: None,
     monkeypatch: pytest.MonkeyPatch,
@@ -180,7 +176,6 @@ def test_a_loop_that_cannot_start_leaves_the_api_serving_and_says_nothing(
         assert opened.loop_status() is None
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGINT], ids=["sigterm", "sigint"])
 def test_a_stop_signal_ends_the_loop_and_the_handlers_are_restored(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stop: signal.Signals
@@ -204,7 +199,6 @@ def test_a_stop_signal_ends_the_loop_and_the_handlers_are_restored(
     assert {sig: signal.getsignal(sig) for sig in before} == before
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_api_that_fails_still_stops_the_loop(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -223,7 +217,6 @@ def test_an_api_that_fails_still_stops_the_loop(
     assert {sig: signal.getsignal(sig) for sig in before} == before
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     ("setup", "error", "message"),
     [

@@ -9,12 +9,10 @@ from docket import config
 MARK = "Phase 5g given test: remove this marker when docket run serves the API and the loop"
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_the_digest_time_defaults_to_seven() -> None:
     assert config.get_settings().digest_time == time(7)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     ("value", "expected"),
     [("07:00", time(7)), ("18:30", time(18, 30)), ("00:00", time(0)), ("23:59", time(23, 59))],
@@ -27,7 +25,6 @@ def test_the_digest_time_reads_hours_and_minutes(
     assert config.get_settings().digest_time == expected
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "value",
     ["7:00", "24:00", "07:60", "07:00:00", "", " 07:00", "0700", "07:00Z", "٠٧:٠٠"],
