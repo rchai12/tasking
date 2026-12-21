@@ -58,3 +58,20 @@ This file applies to every phase. Read it, then `docs/architecture.md`, then `do
 ## Testing
 
 Follow `docs/testing.md`: put tests in the right layer (`tests/unit`, `tests/integration`, `tests/e2e`), keep them deterministic and offline, keep coverage above the configured threshold, and add a failing-first test for every bug fix. If you add code to a module listed under "Critical modules", cover every line and branch.
+
+## Spec-driven agent workflow (OpenCode)
+
+Agents are defined in `.opencode/agents/`. The owner talks to `orchestrator`, which routes work and never writes code. Every session follows this handoff:
+
+1. **`@spec`** launches 2–4 parallel **`@scout`** explorers (read-only, briefs under 400 words) to map entry points, conventions and callers. It reads no more than 2–3 files itself.
+2. `@spec` returns **clarifying questions**. The orchestrator relays them to the owner and sends the answers back to the same `@spec` session.
+3. `@spec` writes the phase spec **`docs/phases/phase-<id>-<name>.md`** (structure per `docs/phase-conventions.md` and the existing phase files: exact paths, interfaces, data flow, numbered requirements and acceptance criteria, cited as `AC-n`). It also writes the verification guide **`docs/verification/phase-<id>-<name>.md`** (and `probe-<id>.py` where earlier phases have one), and may fix stale status lines in `docs/roadmap.md` when asked. `@spec` can edit only `docs/phases/`, `docs/verification/`, `docs/roadmap.md` and `tests/`.
+4. The owner approves the spec by telling the orchestrator to implement it (phase specs carry no Status line). **`@coder`** then implements exactly that spec. It cannot edit `docs/phases/` or `docs/verification/`, and cannot commit or push. On any ambiguity it stops and reports the gap; it does not guess.
+5. **`@verifier`** checks the diff against the spec and its verification guide in a new session with fresh context and returns a pass/fail table, one row per `AC-n`, with `file:line` evidence. It is read-only except that it may write its review under `docs/reviews/`. On FAIL, the work goes back to `@coder`, and a new verifier runs afterwards.
+6. **`@ops`** handles git status, diffs, commits and CI logs, on the owner's request only. Pushes and destructive git commands always ask first.
+
+Subagent shell commands run one per call: no `cd`, `&&`, pipes or redirects, because each part of a compound command is permission-checked separately.
+
+**Reporting rule (every subagent):** a subagent never ends silently. Its final message is a report with: (1) **Status**: `done`, `blocked` or `failed`; (2) **What it did**: files read or changed and commands run, with results; (3) **Evidence**: `file:line`, test names or output lines for every claim; (4) **Open items**: gaps, unverified points and decisions needed from the owner. A blocked or failed run says so first, before any detail. The orchestrator relays each report to the owner faithfully and does not present a blocked or failed run as done.
+
+Handoffs pass the spec path, not a summary of it. The rules above (privacy, determinism, commands, progress entries) apply to every agent in this workflow.

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "orchestrator",
+  "experimental": {
+    // orchestrator -> @spec -> @scout needs two levels; scouts cannot nest further.
+    // Set explicitly because the docs disagree on the default (Config page: 2, Tools page: 1).
+    "subagent_depth": 2,
+  },
+}
