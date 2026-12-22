@@ -391,3 +391,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - The start command showed 1996 passed, not the spec's 1995.
+
+## Phase 5h: Alerts and problems (2026-12-21)
+- Tests: 2030 -> 2074 (given 44)
+- New public names: domain: FAILING_PASSES_ALERT, QUEUE_STALE_MINUTES; store: QueuedSends, Store.queued_sends; problems: PROBLEM_CODES, Problem, loop_stale, find_problems; views: problem_lines
+- Changed files: 11
+- Deviations:
+  - None
+- Follow-ups:
+  - Start baseline confirmed exactly 2028 passed, 2 xfailed, matching the spec.

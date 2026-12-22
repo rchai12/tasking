@@ -134,6 +134,13 @@ class LoopStatus:
 
 
 @dataclass(frozen=True)
+class QueuedSends:
+    posts: int
+    digests: int
+    oldest_queued_at: datetime | None
+
+
+@dataclass(frozen=True)
 class RequestKey:
     client: str
     key: str
@@ -801,6 +808,19 @@ class Store:
             digest_failures=row["digest_failures"],
             skipped=tuple(skipped),
         )
+
+    def queued_sends(self) -> QueuedSends:
+        posts = _store_posts.select_unsent(self._connection)
+        digests = _store_digests.select_unsent(self._connection)
+        times = [
+            cast(datetime, _utc(row["queued_at"], "post time", f"p{row['number']}"))
+            for row in posts
+        ] + [
+            cast(datetime, _utc(row["queued_at"], "digest time", f"d{row['number']}"))
+            for row in digests
+        ]
+        oldest = min(times) if times else None
+        return QueuedSends(posts=len(posts), digests=len(digests), oldest_queued_at=oldest)
 
     def _require_utc(self, at: datetime) -> None:
         if at.tzinfo is not UTC:

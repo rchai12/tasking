@@ -77,3 +77,9 @@ def select_digest_tasks(connection: sqlite3.Connection, digest: int) -> list[sql
         "SELECT task FROM digest_tasks WHERE digest = ? ORDER BY task",
         (digest,),
     ).fetchall()
+
+
+def select_unsent(connection: sqlite3.Connection) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT number, queued_at FROM digests WHERE sent_at IS NULL ORDER BY queued_at, number"
+    ).fetchall()

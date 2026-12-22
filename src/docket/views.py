@@ -1,9 +1,11 @@
-from datetime import datetime, timedelta
+from datetime import datetime
+from typing import cast
 from zoneinfo import ZoneInfo
 
-from docket import domain
+from docket import domain, problems
 from docket.core import Outcome
 from docket.deadlines import Deadline, WorkTime, status
+from docket.problems import Problem
 from docket.store import LoopStatus, Task
 
 _DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -191,7 +193,7 @@ def _health(failures: int) -> str:
 def loop_status_lines(status: LoopStatus | None, home: str, now: datetime) -> list[str]:
     if status is None:
         return ["Reminder loop: no pass recorded yet"]
-    stale = now - status.pass_at > timedelta(minutes=domain.LOOP_STALE_MINUTES)
+    stale = problems.loop_stale(status, now)
     state = "not running" if stale else "running"
     digest = f"Digest: {_health(status.digest_failures)}" + (", sent" if status.digest else "")
     lines = [
@@ -202,3 +204,23 @@ def loop_status_lines(status: LoopStatus | None, home: str, now: datetime) -> li
     if status.skipped:
         lines.append("Skipped tasks: " + ", ".join(status.skipped))
     return lines
+
+
+def _problem_text(problem: Problem, home: str, now: datetime) -> str:
+    if problem.code == "loop_stopped":
+        return "The reminder loop is not running."
+    if problem.code == "reminders_failing":
+        return f"Reminders have failed for {problem.count} passes."
+    if problem.code == "digest_failing":
+        return f"The digest has failed for {problem.count} passes."
+    if problem.code == "tasks_skipped":
+        return f"Tasks skipped on a store error: {', '.join(problem.ids)}."
+    noun = "send" if problem.count == 1 else "sends"
+    at = cast(datetime, problem.at)
+    return f"{problem.count} {noun} waiting since {when(at, home, now)}."
+
+
+def problem_lines(found: tuple[Problem, ...], home: str, now: datetime) -> list[str]:
+    if not found:
+        return []
+    return ["Problems:"] + [f"- {_problem_text(problem, home, now)}" for problem in found]

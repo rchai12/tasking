@@ -48,19 +48,16 @@ def reminder_number(opened: Store, task_id: str) -> int:
     return int(opened.reminders(task_id)[0].id[1:])
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_empty_store_has_nothing_queued(store: Store) -> None:
     assert store.queued_sends() == QueuedSends(posts=0, digests=0, oldest_queued_at=None)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_unsent_post_is_counted(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, monkeypatch, "Synthetic queued notice")
     queue_post(store, task_id, key="k1", at_time=ago(30))
     assert store.queued_sends() == QueuedSends(posts=1, digests=0, oldest_queued_at=ago(30))
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_sent_post_is_not_counted(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, monkeypatch, "Synthetic sent notice")
     post_id = queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -69,7 +66,6 @@ def test_a_sent_post_is_not_counted(store: Store, monkeypatch: pytest.MonkeyPatc
     assert store.queued_sends() == QueuedSends(posts=0, digests=0, oldest_queued_at=None)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_post_whose_reminders_are_all_voided_is_not_counted(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -80,14 +76,12 @@ def test_a_post_whose_reminders_are_all_voided_is_not_counted(
     assert store.queued_sends() == QueuedSends(posts=0, digests=0, oldest_queued_at=None)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_unsent_digest_is_counted(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, monkeypatch, "Synthetic queued digest")
     queue_digest(store, task_id, key="k1", at_time=ago(45))
     assert store.queued_sends() == QueuedSends(posts=0, digests=1, oldest_queued_at=ago(45))
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_sent_digest_is_not_counted(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, monkeypatch, "Synthetic sent digest")
     digest_id = queue_digest(store, task_id, key="k1", at_time=ago(45))
@@ -96,7 +90,6 @@ def test_a_sent_digest_is_not_counted(store: Store, monkeypatch: pytest.MonkeyPa
     assert store.queued_sends() == QueuedSends(posts=0, digests=0, oldest_queued_at=None)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_the_oldest_waiting_send_is_the_one_reported(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -106,7 +99,6 @@ def test_the_oldest_waiting_send_is_the_one_reported(
     assert store.queued_sends() == QueuedSends(posts=1, digests=1, oldest_queued_at=ago(40))
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_bad_stored_post_time_is_refused(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, monkeypatch, "Synthetic bad post time")
     cursor = store._connection.execute(
@@ -123,7 +115,6 @@ def test_a_bad_stored_post_time_is_refused(store: Store, monkeypatch: pytest.Mon
     assert str(raised.value) == f"invalid stored post time: p{post_number}"
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_bad_stored_digest_time_is_refused(store: Store) -> None:
     cursor = store._connection.execute(
         "INSERT INTO digests (day, key, queued_at) VALUES (?, ?, ?)",

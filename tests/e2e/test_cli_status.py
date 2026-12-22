@@ -37,7 +37,6 @@ def test_status_before_any_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK_5H)
 @pytest.mark.parametrize(
     ("now", "first", "problems"),
     [

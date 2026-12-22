@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import typer
 
-from docket import __version__, clock, domain, parsing
+from docket import __version__, clock, domain, parsing, problems
 from docket.clients import ClientError, issue_token
 from docket.config import ConfigError, Settings, get_settings, home_zone
 from docket.core import CoreError, Outcome, change_state, create_task, edit_task
@@ -28,6 +28,7 @@ from docket.views import (
     edited_text,
     loop_status_lines,
     planned_text,
+    problem_lines,
     refusal_text,
     task_detail,
     task_line,
@@ -158,7 +159,10 @@ def status() -> None:
     with _store(settings) as store:
         now = clock.now()
         found = store.loop_status()
+        queue = store.queued_sends()
     for line in loop_status_lines(found, home, now):
+        print(line)
+    for line in problem_lines(problems.find_problems(found, queue, now), home, now):
         print(line)
 
 

@@ -74,7 +74,6 @@ def printed(*lines: str) -> str:
     return "".join(f"{line}\n" for line in lines)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_healthy_loop_prints_no_problems(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row())
     fixed_times(monkeypatch, RUNNING)
@@ -86,7 +85,6 @@ def test_a_healthy_loop_prints_no_problems(monkeypatch: pytest.MonkeyPatch) -> N
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row())
     fixed_times(monkeypatch, STALE)
@@ -104,7 +102,6 @@ def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) 
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     ("planted", "lines"),
     [
@@ -148,7 +145,6 @@ def test_a_failing_half_is_a_problem_only_at_the_threshold(
     assert (result.exit_code, result.stdout, result.stderr) == (0, printed(*lines), "")
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_skipped_tasks_are_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row(skipped='["t4", "t7"]'))
     fixed_times(monkeypatch, RUNNING)
@@ -167,7 +163,6 @@ def test_skipped_tasks_are_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_send_waiting_too_long_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_times(monkeypatch, at(0), RUNNING)
     plant_waiting_post(30)
@@ -186,7 +181,6 @@ def test_a_send_waiting_too_long_is_reported(monkeypatch: pytest.MonkeyPatch) ->
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_every_problem_is_reported_together(monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_times(monkeypatch, at(0), STALE)
     plant_waiting_post(30)

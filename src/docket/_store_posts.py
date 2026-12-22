@@ -96,3 +96,15 @@ def select_post_reminders(connection: sqlite3.Connection, post: int) -> list[sql
         "SELECT reminder FROM post_reminders WHERE post = ? ORDER BY reminder",
         (post,),
     ).fetchall()
+
+
+def select_unsent(connection: sqlite3.Connection) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT number, queued_at FROM posts WHERE sent_at IS NULL "
+        "AND EXISTS ("
+        "SELECT 1 FROM post_reminders "
+        "JOIN reminders ON reminders.number = post_reminders.reminder "
+        "WHERE post_reminders.post = posts.number AND reminders.voided_at IS NULL"
+        ") "
+        "ORDER BY queued_at, number"
+    ).fetchall()
