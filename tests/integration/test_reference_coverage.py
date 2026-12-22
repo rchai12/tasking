@@ -9,6 +9,7 @@ from docket.store import Store, StoreError
 from tests.reference_cases import STAMP, snapshot, version_two
 from tests.support import fixed_times
 
+MARK_5I = "Phase 5i given test: remove this marker"
 AT = datetime(2026, 11, 17, 14, tzinfo=UTC)
 EXACT_ID = "é" * 512
 EXACT_LINK = "x" * 2048
@@ -86,6 +87,7 @@ def test_exact_cap_and_non_email_rows_upgrade_unchanged(tmp_path: Path) -> None:
     assert snapshot(path) == before
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_version_one_keeps_its_rows_through_every_migration(tmp_path: Path) -> None:
     path = tmp_path / "docket.sqlite3"
     db = sqlite3.connect(path, isolation_level=None)
@@ -114,7 +116,7 @@ def test_version_one_keeps_its_rows_through_every_migration(tmp_path: Path) -> N
     assert after["tasks"] == tasks_before
     assert after["audit_log"] == audit_before
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (7,)
+        assert db.execute("PRAGMA user_version").fetchone() == (8,)
 
 
 def test_direct_store_writes_keep_valid_references_and_roll_back_overlong_ones(

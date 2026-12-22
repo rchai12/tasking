@@ -17,6 +17,7 @@ from docket.store import StoreError
 from tests.fakes import FakeKeychain
 from tests.support import fixed_times
 
+MARK_5I = "Phase 5i given test: remove this marker"
 NOW = "2026-11-14T14:00:00+00:00"
 BODY = {
     "source": "email",
@@ -45,13 +46,14 @@ def test_with_no_client_the_app_is_not_built(fake_keychain: FakeKeychain, tmp_pa
     assert not (tmp_path / "data" / "docket.sqlite3").exists()
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_building_the_app_opens_the_store_once_to_migrate_it(
     fake_keychain: FakeKeychain, tmp_path: Path
 ) -> None:
     issue_token("email")
     build_app(get_settings())
     connection = sqlite3.connect(tmp_path / "data" / "docket.sqlite3")
-    assert connection.execute("PRAGMA user_version").fetchone() == (7,)
+    assert connection.execute("PRAGMA user_version").fetchone() == (8,)
 
 
 def test_a_newer_store_stops_the_build(fake_keychain: FakeKeychain, tmp_path: Path) -> None:

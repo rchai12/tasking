@@ -28,6 +28,7 @@ from docket.store import (
 from tests.support import path as path
 from tests.support import store as store
 
+MARK_5I = "Phase 5i given test: remove this marker"
 NY = "America/New_York"
 T0 = datetime(2026, 11, 14, 9, 0, tzinfo=UTC)
 T1 = datetime(2026, 11, 14, 9, 30, 0, 250000, tzinfo=UTC)
@@ -60,22 +61,24 @@ def raw(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path, isolation_level=None)
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_the_names() -> None:
     assert DB_FILENAME == "docket.sqlite3"
     assert SCHEMA_MESSAGE == "unsupported schema version"
     assert TRANSACTION_MESSAGE == "a write needs a transaction"
     assert NESTED_MESSAGE == "a transaction is already open"
     assert UNKNOWN_TASK_MESSAGE == "unknown task"
-    assert SCHEMA_VERSION == 7
+    assert SCHEMA_VERSION == 8
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_opening_makes_a_private_file_in_wal_mode(store: Store, path: Path) -> None:
     add(store)
     assert mode(path) == 0o600
     assert mode(path.with_name("docket.sqlite3-wal")) == 0o600
     assert mode(path.with_name("docket.sqlite3-shm")) == 0o600
     connection = raw(path)
-    assert connection.execute("PRAGMA user_version").fetchone() == (7,)
+    assert connection.execute("PRAGMA user_version").fetchone() == (8,)
     assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
 
 

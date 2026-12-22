@@ -19,9 +19,11 @@ from tests.fakes import FakeKeychain
 from tests.notifier_cases import FakeNotifier, SyntheticBug
 
 MARK = "Phase 5g given test: remove this marker when docket run serves the API and the loop"
+MARK_5I = "Phase 5i given test: remove this marker"
 T0 = datetime(2026, 11, 20, 16, tzinfo=UTC)
 OVERDUE = datetime(2026, 11, 19, 12, tzinfo=UTC)
 LOOP = "docket-loop"
+PRUNES = "docket-prune"
 
 
 @pytest.fixture
@@ -135,6 +137,7 @@ def test_with_a_notifier_the_loop_runs_beside_the_api(
     )
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_the_loop_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -150,7 +153,7 @@ def test_the_loop_opens_its_own_store_in_its_own_thread(
     monkeypatch.setattr(store, "open_store", open_store)
     monkeypatch.setattr(server, "run_app", lambda app, port: first_pass(tmp_path))
     service.run_service(get_settings(), notifier=FakeNotifier(), say=lambda line: None)
-    assert opened_in == [LOOP]
+    assert sorted(opened_in) == [LOOP, PRUNES]
 
 
 def test_a_loop_that_cannot_start_leaves_the_api_serving_and_says_nothing(

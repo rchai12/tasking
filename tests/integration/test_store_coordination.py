@@ -12,7 +12,10 @@ from docket.store import Store, StoreError
 from tests.reference_cases import snapshot
 from tests.startup_cases import held_gate, open_child, prepare
 
+MARK_5I = "Phase 5i given test: remove this marker"
 
+
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 @pytest.mark.parametrize("version", [0, 1, 2, 6], ids=["empty", "v1", "v2", "current"])
 def test_two_processes_initialize_the_same_database_once(tmp_path: Path, version: int) -> None:
     path = tmp_path / "docket.sqlite3"
@@ -30,12 +33,12 @@ def test_two_processes_initialize_the_same_database_once(tmp_path: Path, version
         start.set()
         results = [messages.get(timeout=10), messages.get(timeout=10)]
         if version == 2:
-            assert results == [("ok", ["t1"], ["l1"], 7, []), ("ok", ["t1"], ["l1"], 7, [])]
+            assert results == [("ok", ["t1"], ["l1"], 8, []), ("ok", ["t1"], ["l1"], 8, [])]
             assert snapshot(path) == before
         elif version == 1:
-            assert results == [("ok", ["t1"], [], 7, []), ("ok", ["t1"], [], 7, [])]
+            assert results == [("ok", ["t1"], [], 8, []), ("ok", ["t1"], [], 8, [])]
         else:
-            assert results == [("ok", [], [], 7, []), ("ok", [], [], 7, [])]
+            assert results == [("ok", [], [], 8, []), ("ok", [], [], 8, [])]
         for worker in workers:
             worker.join(timeout=10)
             assert worker.exitcode == 0

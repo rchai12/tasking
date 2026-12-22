@@ -13,6 +13,7 @@ from tests.reference_cases import NOW
 from tests.support import fixed_times
 
 MARKER = "private-marker-from-library"
+MARK_5I = "Phase 5i given test: remove this marker"
 
 
 def test_existing_gate_permissions_are_corrected_without_replacing_it(tmp_path: Path) -> None:
@@ -148,7 +149,10 @@ def test_filtered_read_leaves_a_corrupt_row_and_accepts_zulu_time(
         assert db.execute("SELECT created_at FROM tasks WHERE number=2").fetchone() == (MARKER,)
 
 
-@pytest.mark.parametrize("planted", [3, 99])
+@pytest.mark.parametrize(
+    "planted",
+    [pytest.param(3, marks=pytest.mark.xfail(reason=MARK_5I, strict=True)), 99],
+)
 def test_reference_rebuild_rechecks_the_version_before_its_sql(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, planted: int
 ) -> None:
@@ -183,4 +187,4 @@ def test_reference_rebuild_rechecks_the_version_before_its_sql(
     assert injected == [True]
     assert created == []
     with connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == ((7,) if planted == 3 else (99,))
+        assert db.execute("PRAGMA user_version").fetchone() == ((8,) if planted == 3 else (99,))

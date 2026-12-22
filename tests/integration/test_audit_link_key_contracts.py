@@ -10,6 +10,7 @@ from tests.reference_cases import BODY, version_two
 from tests.store_boundary_cases import InjectedSqlFailure, record_connections
 from tests.support import fixed_times
 
+MARK_5I = "Phase 5i given test: remove this marker"
 NOW = "2026-11-17T14:00:00+00:00"
 AT = datetime(2026, 11, 17, 14, tzinfo=UTC)
 OFF = datetime(2026, 11, 17, 9, tzinfo=timezone(timedelta(hours=-5)))
@@ -325,6 +326,7 @@ def test_extracted_reads_cover_empty_rows_and_both_key_targets(tmp_path: Path) -
         assert store.links("t1' OR 1=1 --") == []
 
 
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_legacy_reference_upgrade_keeps_the_store_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -343,7 +345,7 @@ def test_legacy_reference_upgrade_keeps_the_store_preflight(
             monkeypatch.setattr(module, name, function)
         assert len(opened) == 1
         connection = opened[0]
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 8
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert connection.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
         assert str(connection.execute("PRAGMA journal_mode").fetchone()[0]).lower() == "wal"

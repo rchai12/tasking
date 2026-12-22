@@ -10,7 +10,10 @@ from docket.store import Store, StoreError
 from tests.reference_cases import BODY, LINK, NOW, snapshot, version_two
 from tests.support import fixed_times
 
+MARK_5I = "Phase 5i given test: remove this marker"
 
+
+@pytest.mark.xfail(reason=MARK_5I, strict=True)
 @pytest.mark.parametrize("start", [0, 2], ids=["new", "populated-v2"])
 def test_migration_preserves_rows_ids_sequences_and_invariants(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, start: int
@@ -41,7 +44,7 @@ def test_migration_preserves_rows_ids_sequences_and_invariants(
             assert made.id == "l3"
     db = sqlite3.connect(path, isolation_level=None)
     try:
-        assert db.execute("PRAGMA user_version").fetchone() == (7,)
+        assert db.execute("PRAGMA user_version").fetchone() == (8,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         if start == 2:
             with pytest.raises(sqlite3.IntegrityError, match="tasks are never removed"):
