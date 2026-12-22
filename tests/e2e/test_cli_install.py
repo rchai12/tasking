@@ -52,7 +52,6 @@ def agent(tmp_path: Path) -> Path:
     return tmp_path / "home" / "Library" / "LaunchAgents" / PLIST
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_says_what_it_did(ready: Path, tmp_path: Path) -> None:
     result = run("install")
     assert (result.exit_code, result.stderr) == (0, "")
@@ -65,7 +64,6 @@ def test_install_says_what_it_did(ready: Path, tmp_path: Path) -> None:
     assert agent(tmp_path).is_file()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_writes_the_settings_this_command_ran_with(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -84,7 +82,6 @@ def test_install_writes_the_settings_this_command_ran_with(
     assert found["ProgramArguments"] == [str(ready), "run"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_refuses_without_a_home_zone(
     program: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -98,7 +95,6 @@ def test_install_refuses_without_a_home_zone(
     assert launchctl == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_refuses_without_a_client_token(
     monkeypatch: pytest.MonkeyPatch,
     fake_keychain: FakeKeychain,
@@ -114,7 +110,6 @@ def test_install_refuses_without_a_client_token(
     assert launchctl == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_refuses_when_launchctl_cannot_load_it(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -128,14 +123,12 @@ def test_install_refuses_when_launchctl_cannot_load_it(
     assert agent(tmp_path).is_file()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_install_run_twice_leaves_one_agent(ready: Path, tmp_path: Path) -> None:
     assert run("install").exit_code == 0
     assert run("install").exit_code == 0
     assert [path.name for path in agent(tmp_path).parent.iterdir()] == [PLIST]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_removes_the_agent(ready: Path, tmp_path: Path) -> None:
     assert run("install").exit_code == 0
     result = run("uninstall")
@@ -143,14 +136,12 @@ def test_uninstall_removes_the_agent(ready: Path, tmp_path: Path) -> None:
     assert not agent(tmp_path).exists()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_without_an_install_is_quiet(tmp_path: Path) -> None:
     result = run("uninstall")
     assert (result.exit_code, result.stdout, result.stderr) == (0, MISSING + "\n", "")
     assert not agent(tmp_path).exists()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_keeps_the_logs_and_the_data_folder(ready: Path, tmp_path: Path) -> None:
     assert run("install").exit_code == 0
     assert run("uninstall").exit_code == 0
@@ -158,7 +149,6 @@ def test_uninstall_keeps_the_logs_and_the_data_folder(ready: Path, tmp_path: Pat
     assert (tmp_path / "data" / "logs" / "docket.err.log").is_file()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("command", ["install", "uninstall"])
 def test_each_new_command_is_registered(command: str) -> None:
     assert run(command, "--help").exit_code == 0

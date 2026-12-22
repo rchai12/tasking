@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import typer
 
-from docket import __version__, clock, domain, parsing, problems, pruning
+from docket import __version__, clock, domain, launchd, parsing, problems, pruning
 from docket.clients import ClientError, issue_token
 from docket.config import ConfigError, Settings, get_settings, home_zone
 from docket.core import CoreError, Outcome, change_state, create_task, edit_task
@@ -19,6 +19,7 @@ from docket.deadlines import (
     make_work_time,
 )
 from docket.keychain import KeychainUnavailable
+from docket.launchd import LaunchdError
 from docket.server import ServeError, build_app, run_app
 from docket.service import run_service
 from docket.store import UNCHANGED, Store, StoreError, Task, open_store
@@ -26,6 +27,7 @@ from docket.views import (
     change_text,
     deadline_text,
     edited_text,
+    install_lines,
     loop_status_lines,
     planned_text,
     problem_lines,
@@ -33,6 +35,7 @@ from docket.views import (
     refusal_text,
     task_detail,
     task_line,
+    uninstall_lines,
 )
 
 DUE_MESSAGE = "--due must be a date like 2026-11-20."
@@ -174,6 +177,23 @@ def prune() -> None:
         now = clock.now()
         result = pruning.prune(store, zone=home, now=now)
     for line in prune_lines(result.links, result.keys, result.skipped):
+        print(line)
+
+
+@app.command()
+def install() -> None:
+    try:
+        installed = launchd.install(get_settings())
+    except (ConfigError, KeychainUnavailable, LaunchdError, ServeError, StoreError) as error:
+        _fail(str(error))
+    for line in install_lines(installed.label, str(installed.plist), str(installed.logs)):
+        print(line)
+
+
+@app.command()
+def uninstall() -> None:
+    removed = launchd.uninstall()
+    for line in uninstall_lines(launchd.LABEL, removed):
         print(line)
 
 

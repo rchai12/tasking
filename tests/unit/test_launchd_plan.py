@@ -43,7 +43,6 @@ def stand_in(run: object) -> SimpleNamespace:
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_label_and_the_agent_path_follow_the_owners_home(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -53,7 +52,6 @@ def test_the_label_and_the_agent_path_follow_the_owners_home(
     assert launchd.agent_path() == expected
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_program_is_the_docket_beside_this_interpreter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -61,19 +59,16 @@ def test_the_program_is_the_docket_beside_this_interpreter(
     assert launchd.program_path() == PROGRAM
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_targets_name_this_login_session(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "getuid", lambda: 501)
     assert launchd.domain_target() == "gui/501"
     assert launchd.service_target() == "gui/501/local.docket"
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_logs_sit_in_their_own_folder_of_the_data_folder() -> None:
     assert launchd.log_paths(settings()) == (LOGS / "docket.out.log", LOGS / "docket.err.log")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_plan_holds_the_program_the_settings_and_nothing_else() -> None:
     assert launchd.plan(settings(), program=PROGRAM, zone=ZONE) == {
         "Label": "local.docket",
@@ -94,7 +89,6 @@ def test_the_plan_holds_the_program_the_settings_and_nothing_else() -> None:
     }
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(
     ("fields", "expected"),
     [
@@ -116,7 +110,6 @@ def test_the_plan_passes_each_setting_as_text(
     ) == expected
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_plan_is_text_launchd_can_read() -> None:
     found = launchd.plan(settings(), program=PROGRAM, zone=ZONE)
     written = plistlib.dumps(found)
@@ -124,7 +117,6 @@ def test_the_plan_is_text_launchd_can_read() -> None:
     assert plistlib.loads(written) == found
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("code", [0, 3])
 def test_launchctl_runs_the_system_tool_and_returns_its_code(
     monkeypatch: pytest.MonkeyPatch, code: int
@@ -145,7 +137,6 @@ def test_launchctl_runs_the_system_tool_and_returns_its_code(
     assert options["timeout"] == launchd.LAUNCHCTL_SECONDS
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_launchctl_that_hangs_is_a_code_not_a_traceback(monkeypatch: pytest.MonkeyPatch) -> None:
     def hang(command: list[str], **options: object) -> subprocess.CompletedProcess:
         raise subprocess.TimeoutExpired(command, 1)
@@ -155,7 +146,6 @@ def test_a_launchctl_that_hangs_is_a_code_not_a_traceback(monkeypatch: pytest.Mo
     assert launchd.TIMED_OUT != 0
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_install_lines_name_the_plist_the_logs_and_the_token_rule() -> None:
     assert views.install_lines("local.docket", "/h/local.docket.plist", "/d/logs") == [
         INSTALLED,
@@ -165,7 +155,6 @@ def test_the_install_lines_name_the_plist_the_logs_and_the_token_rule() -> None:
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(
     ("removed", "expected"),
     [

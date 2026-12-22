@@ -233,3 +233,23 @@ def prune_lines(links: int, keys: int, skipped: tuple[str, ...]) -> list[str]:
     if skipped:
         lines.append("Skipped tasks: " + ", ".join(skipped))
     return lines
+
+
+_INSTALL_NOTE = (
+    "Tokens are read at startup; run docket install again after docket clients add --replace."
+)
+
+
+def install_lines(label: str, plist: str, logs: str) -> list[str]:
+    return [
+        f"Installed {label}: docket run starts at login and starts again if it stops.",
+        f"Property list: {plist}",
+        f"Logs: {logs}",
+        _INSTALL_NOTE,
+    ]
+
+
+def uninstall_lines(label: str, removed: bool) -> list[str]:
+    if removed:
+        return [f"Removed {label}: docket run no longer starts at login."]
+    return [f"{label} was not installed."]

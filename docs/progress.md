@@ -409,3 +409,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - None
+
+## Phase 5j: The launchd install (2026-12-22)
+- Tests: 2131 -> 2172 (given 41)
+- New public names: docket.launchd: LABEL, LAUNCHCTL, LAUNCHCTL_SECONDS, TIMED_OUT, THROTTLE_SECONDS, NO_PROGRAM_MESSAGE, BOOTSTRAP_MESSAGE, LaunchdError, Installed, agent_path, program_path, log_paths, domain_target, service_target, plan, run_launchctl, install, uninstall; docket.views: install_lines, uninstall_lines; docket.cli: install, uninstall
+- Changed files: 9
+- Deviations:
+  - None
+- Follow-ups:
+  - None

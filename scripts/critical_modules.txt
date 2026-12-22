@@ -33,3 +33,4 @@ writes.py
 mcp_server/server.py
 service.py
 pruning.py
+launchd.py

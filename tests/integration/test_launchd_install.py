@@ -59,7 +59,6 @@ def mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_install_writes_the_plist_and_loads_it(
     ready: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -79,7 +78,6 @@ def test_an_install_writes_the_plist_and_loads_it(
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_plist_the_logs_and_the_data_folder_are_private(ready: Path, tmp_path: Path) -> None:
     launchd.install(get_settings())
     out, err = launchd.log_paths(get_settings())
@@ -89,7 +87,6 @@ def test_the_plist_the_logs_and_the_data_folder_are_private(ready: Path, tmp_pat
     assert (out.name, err.name) == ("docket.out.log", "docket.err.log")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_installing_again_rewrites_the_plist_and_loads_it_again(
     ready: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -101,7 +98,6 @@ def test_installing_again_rewrites_the_plist_and_loads_it_again(
     assert [verb for verb, *_rest in launchctl] == ["bootout", "bootstrap", "bootout", "bootstrap"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_existing_log_keeps_its_lines_and_becomes_private(ready: Path, tmp_path: Path) -> None:
     logs(tmp_path).mkdir(parents=True)
     out = logs(tmp_path) / "docket.out.log"
@@ -112,7 +108,6 @@ def test_an_existing_log_keeps_its_lines_and_becomes_private(ready: Path, tmp_pa
     assert mode(out) == 0o600
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_missing_zone_is_refused_before_anything_is_written(
     program: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -124,7 +119,6 @@ def test_a_missing_zone_is_refused_before_anything_is_written(
     assert launchctl == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_missing_program_is_refused_before_the_keychain_is_read(
     monkeypatch: pytest.MonkeyPatch,
     fake_keychain: FakeKeychain,
@@ -141,7 +135,6 @@ def test_a_missing_program_is_refused_before_the_keychain_is_read(
     assert launchctl == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_no_client_token_is_refused_with_the_same_sentence_as_serve(
     monkeypatch: pytest.MonkeyPatch,
     fake_keychain: FakeKeychain,
@@ -158,7 +151,6 @@ def test_no_client_token_is_refused_with_the_same_sentence_as_serve(
     assert launchctl == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_bootstrap_that_fails_is_reported_and_the_plist_stays(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -177,7 +169,6 @@ def test_a_bootstrap_that_fails_is_reported_and_the_plist_stays(
     assert [verb for verb, *_rest in calls] == ["bootout", "bootstrap"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_bootout_that_finds_nothing_loaded_is_not_a_failure(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -188,7 +179,6 @@ def test_a_bootout_that_finds_nothing_loaded_is_not_a_failure(
     assert launchd.install(get_settings()).plist == agent(tmp_path)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_boots_out_and_removes_the_plist(
     ready: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -201,7 +191,6 @@ def test_uninstall_boots_out_and_removes_the_plist(
     assert (tmp_path / "data").is_dir()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_without_an_install_is_quiet_and_needs_no_settings(
     launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -210,7 +199,6 @@ def test_uninstall_without_an_install_is_quiet_and_needs_no_settings(
     assert launchctl == [("bootout", f"gui/{os.getuid()}/local.docket")]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_uninstall_after_the_plist_was_deleted_by_hand_still_boots_out(
     ready: Path, launchctl: list[tuple[str, ...]], tmp_path: Path
 ) -> None:
@@ -221,7 +209,6 @@ def test_uninstall_after_the_plist_was_deleted_by_hand_still_boots_out(
     assert launchctl == [("bootout", f"gui/{os.getuid()}/local.docket")]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_only_bootout_and_bootstrap_are_ever_run(
     ready: Path, launchctl: list[tuple[str, ...]]
 ) -> None:
