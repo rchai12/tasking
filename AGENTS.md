@@ -21,27 +21,27 @@ This file applies to every phase. Read it, then `docs/architecture.md`, then `do
 
 ## Privacy and safety rules (non-negotiable)
 
-1. **No real accounts or services.** Never connect to Google, Microsoft Graph, the shared Discord service, Discord itself, the email service or Conductor while working, never run the EventKit helper against real calendars, and never read the macOS Keychain. Tests replace all of them. The owner runs the real thing after verification.
+1. **No real accounts or services.** Never connect to Google, Microsoft Graph, the email service, Conductor or Hermes while working, never run the EventKit helper against real calendars, and never read the macOS Keychain. Tests replace all of them. The owner runs the real thing after verification.
 2. **Synthetic data only** in tests and fixtures: invented titles, deadlines, ids, events and tokens. Never copy anything from the data folder, a calendar, or the Keychain.
-3. **Nothing without approval.** No code path creates a task except from an approved source (an authenticated `POST /tasks`, an MCP write tool, the owner's command) or the owner's press on a proposal. No code path changes or ends a task on a timeout or from a calendar change.
+3. **Nothing without approval.** No code path creates a task except from an approved source (an authenticated `POST /tasks`, an MCP write tool, the owner's command) or a keyed MCP write from Hermes that approves a proposal. No code path changes or ends a task on a timeout or from a calendar change.
 4. **No model.** The app makes no model call and holds no prompt.
 5. **Calendar writes carry only the approved title and time.** Calendar reads are never stored.
 6. **Secrets come only from the Keychain**, through `docket.keychain`. Never from environment variables, files, code, or the repository. Never print, log, or put a secret in an error message.
-7. **Network.** Code may connect only to what the phase spec names: the shared Discord service on 127.0.0.1, Google's OAuth and Calendar endpoints, Microsoft's sign-in and Graph. The API listens only on 127.0.0.1. Tests touch no network: `tests/conftest.py` blocks every connection that is not to 127.0.0.1 or a Unix socket.
+7. **Network.** Code may connect only to what the phase spec names: Google's OAuth and Calendar endpoints, Microsoft's sign-in and Graph. The app has no outbound path to Discord. The API and the MCP HTTP listener listen only on 127.0.0.1. Tests touch no network: `tests/conftest.py` blocks every connection that is not to 127.0.0.1 or a Unix socket.
 8. **No telemetry.** No tracing, analytics, crash reporting, or update checks.
-9. **Presses are the owner's only.** Every press and command checks the owner's Discord user id.
+9. **Only Hermes calls the write and acknowledge tools; owner identity is Hermes's concern.** The app cannot verify who Hermes's user is.
 
 ## Determinism rules
 
 - **Code decides everything.** Reminder times, backoff, state changes and every policy are code.
 - **Time and ids come from one place.** Read the current time only through `docket.clock.now()`, called through the module (`clock.now()`, not `from docket.clock import now`). Persistent internal rows use SQLite-assigned, never-reused row numbers: existing tasks `t1`, links `l1`, and future reminders `r1`. Outbound retry keys come only from `docket.ids.new_id()`, called through the module, and are persisted once and reused on retry. Pure planners allocate no IDs. Tests can replace clock/ID functions.
-- **Everything is retry-safe.** Every create is keyed, every reminder is claimed before it is sent, every press can be repeated.
+- **Everything is retry-safe.** Every create is keyed, every reminder is claimed before it is sent, every MCP call can be repeated.
 - **Deadlines are UTC instants plus a zone.** Never store local time strings; never use the machine's zone implicitly.
 
 ## Architecture rules
 
 - See `docs/architecture.md` for the components and their boundaries.
-- Every change to a task goes through `docket.core`, so a press, a command and an MCP tool share one path and one audit row.
+- Every change to a task goes through `docket.core`, so a command and an MCP call share one path and one audit row.
 - All configuration comes from `docket.config.get_settings()` (environment variables with prefix `DOCKET_`). No hardcoded paths, no secrets in settings.
 - `cli`, `mcp_server` and the API routes are thin and contain no decisions.
 - Use `pathlib.Path`. Development and deployment happen on macOS.

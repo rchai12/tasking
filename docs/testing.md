@@ -8,14 +8,14 @@ Applies to every phase. Phase specs list the specific tests; this file sets the 
 |---|---|---|---|
 | Unit | `tests/unit/` | Pure functions: settings, deadlines, state rules, reminder planning, backoff | Every run; fast |
 | Integration | `tests/integration/` | The store in a temporary folder, the API through FastAPI's test client or synthetic ASGI exchanges, the reminder loop with a fake notifier, calendar clients against fakes on 127.0.0.1 | Every run |
-| End-to-end | `tests/e2e/` | Commands through Typer's `CliRunner`; a task from `POST /tasks` to its reminders, a press, and its calendar event, with every outside system faked | Every run |
+| End-to-end | `tests/e2e/` | Commands through Typer's `CliRunner`; a task from `POST /tasks` to its reminders, an MCP call, and its calendar event, with every outside system faked | Every run |
 
 ## Rules
 
 1. **Synthetic data only.** Invented titles, deadlines, message ids, event ids and tokens.
 2. **No network.** `tests/conftest.py` blocks every connection that is not to 127.0.0.1, ::1, localhost or a Unix socket.
 3. **No real Keychain.** The keyring backend fails on every call unless a test takes the `fake_keychain` fixture.
-4. **No real Discord service, Google, Graph or EventKit.** Each gets a fake in `tests/fakes.py` in the phase that first needs it, checked against the real system's documented shapes. The email service's request shapes come from its `docs/interfaces.md`.
+4. **No real Hermes, Google, Graph or EventKit.** Each gets a fake in `tests/fakes.py` in the phase that first needs it, checked against the real system's documented shapes. The email service's request shapes come from its `docs/interfaces.md`.
 5. **Deterministic.** Time comes only from replacing `docket.clock.now`, ids from `docket.ids.new_id`. Tests that cross a daylight-saving change name the zone and the dates.
 6. **Isolated settings.** Every `DOCKET_*` variable is removed, and `HOME` and `DOCKET_DATA_DIR` point at fresh temporary folders.
 7. **Every bug fix adds a test** that fails before the fix.
@@ -43,6 +43,6 @@ Product critical modules guard task approval, retry safety, reminder integrity a
 
 Tooling coverage preserves the existing complete coverage of reports.py, acceptance.py and spotcheck.py under docket_tools. The checker itself is exercised by fake-runner/gate tests; this phase does not create a new 100% promise for scripts/check.py.
 
-Future reminder, press and calendar-sync/reconciliation modules join the product critical inventory when their phases add them. Product packaging remains confined to src; repository tooling is not installed or imported by product code. The Phase 2n packaging check uses unchanged discovery plus an isolated src-copy CLI smoke test with network and Keychain access blocked; it does not claim a wheel was built.
+Future reminder, outbox and calendar-sync/reconciliation modules join the product critical inventory when their phases add them. Product packaging remains confined to src; repository tooling is not installed or imported by product code. The Phase 2n packaging check uses unchanged discovery plus an isolated src-copy CLI smoke test with network and Keychain access blocked; it does not claim a wheel was built.
 
 Phase 3b adds populated v3 upgrade/restart, independent upgraders, last-approved-time/past-slot preservation and post-reminder-write rollback across tasks/audits/keys/reminders/sequences. Its scoped structural freezes retain unaffected source nodes, existing imports and mutable-method signatures while permitting the named feature bodies; all unrelated byte guards remain exact. Do not refresh guards from an implementation to make tests pass. Claim/delivery and double-loop send tests remain requirements of the later sender, not claims made by persistence tests.

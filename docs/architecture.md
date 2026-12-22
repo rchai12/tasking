@@ -4,16 +4,16 @@ This is the design as it stands. What is built and what comes next is in `docs/r
 
 ## Goal
 
-`docket` is the single source of truth for tasks, reminders and calendar sync for one person. Tasks arrive already approved (from the email service or Conductor), as proposals you approve on a card, or from you directly. The app reminds you until each task is done or cancelled, and writes approved deadlines to one calendar.
+`docket` is the single source of truth for tasks, reminders and calendar sync for one person. Tasks arrive already approved (from the email service or Conductor), as proposals you approve through Hermes, or from you directly. The app reminds you until each task is done or cancelled, and writes approved deadlines to one calendar. The app never contacts Discord: it is exposed through MCP, and Hermes, an agent, pulls what is due, acknowledges it and sends the messages itself.
 
 ## Principles
 
-1. **Nothing without approval.** A task exists only after an approval by you: in the source that sent it, on the app's own proposal card, or by your own command. The app never creates or edits a task on a timeout, from a calendar change, or by guessing.
+1. **Nothing without approval.** A task exists only after an approval by you: in the source that sent it, by a keyed MCP call from Hermes relaying your decision on a proposal, or by your own command. The app never creates or edits a task on a timeout, from a calendar change, or by guessing.
 2. **No model.** Every rule is code. The app makes no model call and holds no prompt.
-3. **A reminder is never lost.** Reminders are rows in a table with a fire time and a sent time; a loop sends what is due. Nothing lives in memory, so a restart, a crash or an outage only delays a reminder.
-4. **Everything is retry-safe.** Every create is keyed, every send is claimed before it goes out, and every button press is safe to repeat.
-5. **One code path per action.** A Done press, `docket done`, and Conductor's `complete_task` all call the same function and write the same audit row.
-6. **Least data out.** The calendar receives only an approved title and time. Discord receives only titles, times and fixed text.
+3. **A reminder is never lost.** Reminders are rows in a table with a fire time and a sent time; a loop queues what is due as posts and digests for Hermes to claim and acknowledge. Nothing lives in memory, so a restart, a crash or an outage only delays a reminder.
+4. **Everything is retry-safe.** Every create is keyed, every send is claimed before it goes out, and every MCP call is safe to repeat.
+5. **One code path per action.** `docket done`, Conductor's `complete_task` and Hermes's calls all reach the same function and write the same audit row.
+6. **Least data out.** The calendar receives only an approved title and time. Hermes receives only titles, times and fixed text.
 
 ## Components
 
@@ -21,15 +21,15 @@ This is the design as it stands. What is built and what comes next is in `docs/r
 flowchart LR
     MR[Email service] -->|POST /tasks, approved| API[Intake API]
     CO[Conductor] -->|stdio MCP, approved write| MCP[MCP server]
+    HE[Hermes] -->|local HTTP MCP, Keychain token| MCP
     CAM[Cameras, later] -->|POST /proposals| API
     API --> CORE[Tasks core]
     MCP --> CORE
     CLI[docket CLI] --> CORE
     CORE --> DB[(SQLite)]
     DB --> RE[Reminder engine]
-    RE --> SB[Shared Discord service]
-    SB -->|presses| HOOK[Press handler]
-    HOOK --> CORE
+    RE -->|queues posts and digests| DB
+    MCP -->|list, claim, ack, fail| DB
     CORE --> CS[Calendar sync]
     CS -->|write| GC[Google: Tasks calendar]
     CS -->|read| CAL[Google, iCloud via EventKit helper, Outlook]
@@ -39,9 +39,9 @@ flowchart LR
 | --- | --- | --- |
 | Tasks core | Creating, changing and ending tasks; the state rules; the audit log. Every other component calls it | Yes (`docket.core`) |
 | Intake API | FastAPI on 127.0.0.1: approved tasks and follow-up links; proposals later. Each client signs in with its own token | Tasks and links (`docket.intake`, `web`, `server`) |
-| MCP server | `docket mcp serve` on stdio for Conductor: read tools and approved write tools | Read tools; create, complete and cancel in 6d; change_deadline and plan_work_time in 6e |
-| Reminder engine | Plans reminders for each task, and every 30 seconds sends what is due through the notifier | Yes, through a fake notifier (`docket.reminders`) |
-| Press handler | Receives button presses forwarded by the Discord service and calls the core | Stage 4 |
+| MCP server | `docket mcp serve` on stdio for Conductor: read tools and approved write tools; a local HTTP endpoint with a Keychain token for Hermes (planned, the phases under Stage 4 in the roadmap) | Read tools; create, complete and cancel in 6d; change_deadline and plan_work_time in 6e |
+| Reminder engine | Plans reminders for each task, and every 30 seconds queues what is due as posts and digests; today it sends through a notifier, and the loop will run without one so Hermes claims what it queued | Yes, through a fake notifier (`docket.reminders`) |
+| Outbox for Hermes | MCP tools to list queued sends, claim, acknowledge and report failure | Planned (Stage 4, replaced) |
 | Calendar sync | Writes deadline and work-time events to the Tasks calendar through a queue; reads every connected calendar live | Stages 7 to 9 |
 | CLI | `docket` commands; thin, with no decisions | See below |
 
@@ -54,11 +54,11 @@ The CLI today: `docket version`; `docket serve` (the intake API); `docket mcp se
 | Language | Python 3.12, run as `.venv/bin/python` | |
 | Storage | Standard library `sqlite3`, plain SQL, numbered migrations tracked in `PRAGMA user_version` | As in the email service |
 | API | FastAPI on 127.0.0.1, port `DOCKET_WEB_PORT` (default 8767), its own telemetry switched off in code | Host check (`127.0.0.1:<port>` and `localhost:<port>` only), as in `finances` and Conductor |
-| Outgoing HTTP | httpx (from Stage 4) | Google, Microsoft Graph, the Discord service |
-| Agent tools | `mcp` Python SDK, pinned `>=2.3,<2.4`, stdio | The same SDK as `finances` and Conductor |
+| Outgoing HTTP | httpx (from Stage 7) | Google, Microsoft Graph |
+| Agent tools | `mcp` Python SDK, pinned `>=2.3,<2.4`, stdio; local HTTP on 127.0.0.1 for Hermes (planned) | The same SDK as `finances` and Conductor |
 | Settings | `pydantic-settings`, prefix `DOCKET_` | `DATA_DIR`, `TIME_ZONE`, `WORK_MINUTES`, `WEB_PORT` today |
 | Commands | `typer` | |
-| Secrets | The login Keychain, service `docket`, through `docket.keychain` | Client tokens; calendar refresh tokens later |
+| Secrets | The login Keychain, service `docket`, through `docket.keychain` | Client tokens; Hermes's MCP token and calendar refresh tokens later |
 | Tests and lint | `pytest`, `pytest-cov`, `ruff` | |
 
 The data folder is `DOCKET_DATA_DIR`, by default `~/Library/Application Support/docket`, mode `0700`; the database file is `docket.sqlite3`, mode `0600`, created at that mode before SQLite opens it (Phase 5a); SQLite gives new `-wal` and `-shm` files the database's mode, and the store makes leftover ones `0600` on open. Unlike the email service's data, it holds no email text, so it is backed up by Time Machine.
@@ -72,11 +72,11 @@ Built tables (migrations 1 to 6):
 | Table | Holds |
 | --- | --- |
 | `tasks` | id, title, state, deadline (UTC instant and IANA zone, or none), whether a time was given, planned work time (start as a UTC instant and zone, and length in minutes, or none), source (`email`, `agent`, `proposal`, `owner`), the source's reference (for email: provider, message id, link), created and updated times |
-| `audit_log` | Every change: when (UTC), what, who or what caused it (press, command, agent, email), before and after as canonical JSON |
+| `audit_log` | Every change: when (UTC), what, who or what caused it (command, agent, email), before and after as canonical JSON |
 | `request_keys` | Each keyed request's client and key (unique per client), its request as canonical JSON, and the task (and link) it made |
 | `links` | Follow-up emails on a task (the email service's `/links`): provider, message id, link |
 | `reminders` | task, kind, fire time, the planning instant, and claimed, sent and voided times |
-| `posts`, `post_reminders` | Each notice sent through the notifier: task, retry key, the newest reminder's kind, the missed count, queued, claimed and sent times; each reminder belongs to at most one post. Stage 4 adds the Discord message id and whether it was answered |
+| `posts`, `post_reminders` | Each notice sent through the notifier: task, retry key, the newest reminder's kind, the missed count, queued, claimed and sent times; each reminder belongs to at most one post |
 | `digests`, `digest_tasks` | One daily digest per home day: its day, retry key, queued, claimed and sent times, and the tasks it was queued with |
 
 Planned tables: `proposals` (Stage 10: source, title, optional deadline, evidence quote, confidence, state, the task it became); `calendar_links` and `calendar_queue` (Stage 7: each event's kind, calendar, id and last written title and time; the writes waiting to be sent); `alerts` and `problems` (Stage 5, as in the email service: each problem once when it starts and once when it is fixed). Reminders gain a held flag in Stage 9.
@@ -113,7 +113,7 @@ Stored states are **open**, **in progress**, **done** and **cancelled**. **Due**
 | open, in progress | Done | done |
 | open, in progress | Cancel | cancelled |
 | done, cancelled | Reopen | open (any time; its reminders are planned again) |
-| done, cancelled | anything else | no change; the press is answered with the task's state |
+| done, cancelled | anything else | no change; the call is answered with the task's state |
 
 Only done and cancelled stop reminders. A new deadline, a new work time, a snooze or a title edit keeps the state.
 
@@ -124,7 +124,7 @@ Only done and cancelled stop reminders. A new deadline, a new work time, a snooz
 - A deadline is a UTC instant plus the IANA zone it was given in, named exactly as `zoneinfo.available_timezones()` lists it. It is a fixed instant: travelling does not move it.
 - A wall time that doesn't exist (the spring-forward hour) moves forward; one that happens twice (the fall-back hour) is the first. Both are Python's `fold=0`.
 - A deadline is upcoming before its instant, due for the 30 minutes after it (until the first late reminder), then overdue.
-- A date with no time gets 17:00 in the given zone. The task remembers that no time was given, and cards show "Fri Nov 20 (17:00, no time given)".
+- A date with no time gets 17:00 in the given zone. The task remembers that no time was given, and displays show "Fri Nov 20 (17:00, no time given)".
 - A planned work time is a start instant plus a length of 5 to 720 real minutes (default `DOCKET_WORK_MINUTES`, 60), on one day. It must end by midnight of that day in its zone, and by the deadline when there is one. A task has at most one planned work time.
 - Times are shown in your zone (`DOCKET_TIME_ZONE`, which has no default: a command that needs it refuses with `DOCKET_TIME_ZONE is not set`), and also in the zone a deadline or work time was set in when that differs: `Fri Nov 20 17:00 EST (Sat Nov 21 07:00 JST where set)`. Names are English whatever the locale, the year appears only when it isn't this year, and a deadline with no time given says so. `docket.views` is the one place that writes this text.
 - Every offset (1 hour before, 30 minutes after) is computed from the stored instant. Days, such as the daily digest, are counted in your zone (`DOCKET_TIME_ZONE`), so daylight-saving changes never shift a reminder.
@@ -163,26 +163,28 @@ Conductor calls `create_task` and the other write tools over MCP only after you 
 
 ### Proposals (Stage 10)
 
-`POST /proposals` with a source, title, optional deadline, evidence quote and confidence. A proposal posts a card; only your press (or `docket proposals approve`) makes it a task. One follow-up after 30 minutes, then it waits in the daily digest. Nothing is created on a timeout. No source sends proposals in v1; cameras will.
+`POST /proposals` with a source, title, optional deadline, evidence quote and confidence. A proposal is queued for Hermes to read (`list_proposals`); only a keyed `approve` MCP call from Hermes, relaying your decision (or `docket proposals approve`), makes it a task. The app cannot verify who Hermes's user is. One follow-up after 30 minutes, then it waits in the daily digest. Nothing is created on a timeout. No source sends proposals in v1; cameras will.
 
 ## Reminder engine (`docket.reminders`, critical)
 
 Each task with a deadline or a work time gets planned reminders:
 
-| Kind | When | Message | Buttons (Stage 4) |
-| --- | --- | --- | --- |
-| `before` | 1 hour before | "Are you working on this?" | Working on it, Done, Snooze, Edit deadline |
-| `due_soon` | At creation, instead of `before`, when the deadline is under an hour away | "This is due soon." | Working on it, Done, Snooze, Edit deadline |
-| `due` | At the deadline | "This is now due." | Done, Need more time, Cancel |
-| `late` | 30 and 60 minutes after, then at 2, 3 and 4 hours, then at 8 and 12 hours | "This is late." | Done, New deadline, Cancel |
-| `start` | At the planned work time's start | "Time to start." | Working on it, Done, Snooze, Move work time |
-| digest | Daily at the digest time (07:00 by default) | Every open task 12 hours past its deadline (past its last late reminder); pending proposals from Stage 10 | One line each, with Done |
+| Kind | When | Message |
+| --- | --- | --- |
+| `before` | 1 hour before | "Are you working on this?" |
+| `due_soon` | At creation, instead of `before`, when the deadline is under an hour away | "This is due soon." |
+| `due` | At the deadline | "This is now due." |
+| `late` | 30 and 60 minutes after, then at 2, 3 and 4 hours, then at 8 and 12 hours | "This is late." |
+| `start` | At the planned work time's start | "Time to start." |
+| digest | Daily at the digest time (07:00 by default) | Every open task 12 hours past its deadline (past its last late reminder); pending proposals from Stage 10 |
+
+Hermes answers a reminder through the MCP write tools (done, snooze, new deadline, cancel); the app shows no buttons.
 
 **Planning** is pure: `plan_reminders(task, now)` returns the plan from the task and the instant it was approved or changed, with no store, clock or ids. Past slots stay in the plan, so a catch-up can count them; `due_soon` exists only for a future deadline under an hour away; a plan sorts by fire time, then kind. An offset that cannot be represented is `invalid_reminder_plan`.
 
 **Stored plans.** The core writes the plan in the same transaction as the task change. Done and Cancel void the pending rows; Reopen adds a fresh plan; a real deadline edit replaces the deadline rows and a work-time edit the `start` row; anything else keeps them. Restarts read the stored rows and never plan again, so a warning is never recreated.
 
-**Sending** (`send_due`): one clock read; in one transaction, each task's due, unqueued reminders become one post with a key from `ids.new_id()` (a reminder is claimed once, when it is queued), and every unsent post with no claim, or a claim older than 5 minutes, and a live reminder is claimed. Each claimed post's notice then goes through the `Notifier`: marked sent on success, its claim released on `NotifierError` and retried next pass with the same key. Two or more due reminders in one post read "Missed while docket was offline: N reminders." plus the newest reminder's line; only reminders that came due after they were planned count as missed. Delivering once per key is the notifier's contract, so a crash mid-send and a second loop never show a notice twice.
+**Sending** (`send_due`): one clock read; in one transaction, each task's due, unqueued reminders become one post with a key from `ids.new_id()` (a reminder is claimed once, when it is queued), and every unsent post with no claim, or a claim older than 5 minutes, and a live reminder is claimed. Each claimed post's notice then goes through the `Notifier`: marked sent on success, its claim released on `NotifierError` and retried next pass with the same key. (Planned: the loop runs with no notifier, queuing posts and digests only, and Hermes claims and acknowledges them over MCP; an outbox-backed `Notifier` is added later and the protocol stays.) Two or more due reminders in one post read "Missed while docket was offline: N reminders." plus the newest reminder's line; only reminders that came due after they were planned count as missed. Delivering once per key is the notifier's contract, so a crash mid-send and a second loop never show a notice twice.
 
 **The digest** (`send_digest`): one clock read and the home day's slot (the caller passes the digest time; `DOCKET_DIGEST_TIME` arrives with `docket run`). From the slot on, the day's digest is queued once with its overdue tasks, claimed the same way as a post while it is unsent and still has an overdue member, and sent as "Still open past their deadlines: N tasks." with those tasks in deadline order. A day with nothing overdue sends and stores nothing; a missed slot goes out on the first pass later that home day, never for an earlier day; a retry leaves out tasks that have ended.
 
@@ -190,19 +192,20 @@ Each task with a deadline or a work time gets planned reminders:
 
 Still to come:
 
-- Snooze moves only the next reminder (by `DOCKET_SNOOZE_MINUTES`, default 30) and never the deadline (Stage 4).
+- Snooze moves only the next reminder (by `DOCKET_SNOOZE_MINUTES`, default 30) and never the deadline; it is the keyed MCP tool `snooze_task` (Stage 4, replaced).
 - Before sending a reminder for a task with a calendar event, the engine reconciles it (Stage 9, see below).
 - No quiet hours: reminders fire whenever they come due.
 
-## Discord through the shared service (Stage 4)
+## Outbox for Hermes (MCP) (Stage 4, replaced)
 
-The shared Discord service (a separate project, planned) owns the bot token and the Gateway connection. The tasks app never talks to Discord directly.
+There is no Discord hook and no shared Discord service. The app is exposed through MCP; Hermes, an agent, sends messages through Discord. The app never contacts Discord and never pushes: it has no outbound network path for delivery.
 
-- **Out:** the app asks the service to post or update a card: channel (the alert channel for reminders, which pings you; the tasks channel for proposals and notices), fixed text, task titles inside code blocks so nothing can format, link or mention, and buttons whose ids the app chooses. The request is keyed, so a retry never posts twice.
-- **In:** the service forwards each press to the app's `POST /discord/press` on 127.0.0.1, with its own token, the button id and the presser's Discord user id. The app checks the user id against `DOCKET_OWNER_DISCORD_ID` again, even though the service checks it too.
-- **Presses are idempotent.** A press on an old or answered card is answered with the task's current state and changes nothing. Edit deadline and New deadline open a form; the typed deadline is read by code, and anything it cannot read is refused privately.
-- **Commands** (`/tasks`, `/done <id>`) call the same core functions as the buttons.
-- **The service down:** sends stay queued in the app and are retried; after 15 minutes of failures the app raises a local alert (`docket status`), and one Discord message when sending works again.
+- **Pull.** The loop keeps queuing `posts` and `digests` (it runs without a notifier). Hermes calls tools to list queued sends, claim, acknowledge as sent, report a failure (which releases the claim) and list problems and status.
+- **Claim, then ack.** A claim uses the store's `claim_posts` and `claim_digest` with the existing 5-minute expiry: a claim never acknowledged expires and can be claimed again. The claim returns the retry key, so a re-issued claim carries the same key and Hermes can send once per key.
+- **Titles are untrusted plain text** of at most 100 characters. Hermes must not render a title as markdown, a link or a mention.
+- **Transport and trust.** MCP is served over local HTTP on 127.0.0.1 only, authenticated with a token held in the Keychain (through `docket.keychain`), in addition to or instead of stdio (decided in its phase). Only Hermes calls the write and acknowledge tools; owner identity is Hermes's concern, and the app cannot verify who Hermes's user is.
+- **Calls are keyed and idempotent.** A repeated acknowledge or write answers the same result and changes nothing more.
+- **Hermes down:** posts stay queued, claims expire and are re-issued, and `docket status` and the problems tool show queued sends and open problems.
 
 ## Calendar sync (Stages 7 to 9)
 
@@ -210,13 +213,13 @@ The shared Discord service (a separate project, planned) owns the bot token and 
 - **What an event is:** a deadline becomes a due-date event at the deadline with an alert. A planned work time becomes a timed event from its start for its length. The app never adds a work time on its own.
 - **Read path:** `list_events` and `check_availability` read live from every connected calendar: Google (each account in settings), iCloud through the EventKit helper, Outlook through Microsoft Graph. A backend that fails is named in the answer, never silently left out.
 - **EventKit helper:** a small read-only command-line program on the Mac that prints events for a range as JSON. It never writes. It carries its own embedded Info.plist with the calendar usage text, and the Calendars permission is granted once by running `docket eventkit-setup` from Terminal. Under launchd a missing permission can make the first EventKit call wait forever on a prompt that cannot show, so the app always runs the helper with a timeout and reports a timeout as a failed backend.
-- **Reconcile before reminding:** before a reminder for a task with an event, fetch the event. If it moved or was deleted, hold the reminder and ask on Discord ("Keep the deadline", "Use the calendar's time", "Cancel the task"). A check every 20 minutes flags mismatches too. The app never edits a task from a calendar change on its own.
+- **Reconcile before reminding:** before a reminder for a task with an event, fetch the event. If it moved or was deleted, hold the reminder and hold the item for Hermes to read ("Keep the deadline", "Use the calendar's time", "Cancel the task"). A check every 20 minutes flags mismatches too. The app never edits a task from a calendar change on its own.
 - **Calendar down or token expired:** the task and its reminders are unaffected; writes stay queued and an alert is posted.
-- **Calendar alerts are a convenience.** The Discord reminders are the real system, because a calendar cannot ask whether you finished.
+- **Calendar alerts are a convenience.** The reminders Hermes sends are the real system, because a calendar cannot ask whether you finished.
 
-## MCP tools for Conductor
+## MCP tools for Conductor and Hermes
 
-`docket mcp serve` on stdio. Read tools carry `readOnlyHint: true`; every tool declares an output schema, as Conductor's tool check requires.
+`docket mcp serve` on stdio for Conductor; Hermes uses a local HTTP endpoint (planned, see the outbox section). Read tools carry `readOnlyHint: true`; every tool declares an output schema, as Conductor's tool check requires.
 
 - **Results** are typed pydantic models, so each output schema names every field. Each deadline carries its UTC instant (`at`) and its `date`, `time` (null when none was given) and `time_zone` in its own zone, the shape the write tools take, so an agent never converts zones.
 - **Parameters** are plain strings that docket checks itself, refusing with a constant code, so the SDK never echoes a bad value in an enum message. The one exception is a wrong JSON type, such as a number for `status`: the SDK's own validation message answers it and may quote the value back to the caller, never to a log.
@@ -229,40 +232,42 @@ The shared Discord service (a separate project, planned) owns the bot token and 
 | `list_tasks(status, after)` | read | `open`, `in_progress`, `done`, `cancelled` by state; `due` is open or in progress with a deadline later today in `DOCKET_TIME_ZONE`, `overdue` one whose deadline has passed. 50 a page in id order; `next_after` is the next call's `after` |
 | `get_task(id)` | read | The task with its sent and pending reminders (kind, fire time, sent time), never voided ones. The linked event joins it in Stage 7 |
 | `create_task(title, request_key, deadline)` | write (6d) | An approved task, source `agent`. `deadline` is null or `{date, time, time_zone}` (`time` null for 17:00) |
-| `complete_task(id, request_key)` | write (6d) | Same path as the Done button; a done task is no change |
+| `complete_task(id, request_key)` | write (6d) | Same path as `docket tasks done`; a done task is no change |
 | `cancel_task(id, request_key)` | write (6d) | Same path as Cancel; a cancelled task is no change |
 | `change_deadline(id, deadline, request_key)` | write (6e) | `deadline` required, null removes it; voids and replans reminders; the calendar update is queued from Stage 7 |
 | `plan_work_time(id, start, minutes, request_key)` | write (6e) | Sets or moves the planned work time: `start` is `{date, time, time_zone}` with `time` required, `minutes` 5 to 720 and required, ending by midnight and the deadline. Clearing stays the owner's command. The agent picks the time with `check_availability` (Stage 8) first |
-| `snooze_task(id, minutes, request_key)` | write (Stage 4) | Moves the next reminder only |
+| `snooze_task(id, minutes, request_key)` | write (Stage 4, replaced) | Keyed; moves the next reminder only |
+| Outbox tools: list queued sends, claim, acknowledge sent, report failed, list problems and status | read and write (Stage 4, replaced) | Hermes only; see the outbox section. Names are set in their phases |
 | `list_events(range)` | read (Stage 8) | Across every connected calendar |
 | `check_availability(range)` | read (Stage 8) | Free and busy across every calendar |
 | `list_proposals` | read (Stage 10) | Pending proposals with their source and evidence |
+| `approve(id, request_key)` | write (Stage 10) | Keyed; makes a proposal a task. The one approval path through MCP: Hermes relays the owner's decision, and the app cannot verify who Hermes's user is |
 
-No tool approves or declines a proposal. A tool returns refusals as a constant code (`invalid_status`, `invalid_cursor`, `unknown_task`, and for writes `invalid_deadline`, `invalid_work`, `invalid_title`, `invalid_key`, `key_reused`, `task_ended` and `work_after_deadline`), never echoing its input.
+No tool edits a task without a keyed call, and `approve` is the one keyed approval path, Hermes-relayed. A tool returns refusals as a constant code (`invalid_status`, `invalid_cursor`, `unknown_task`, and for writes `invalid_deadline`, `invalid_work`, `invalid_title`, `invalid_key`, `key_reused`, `task_ended` and `work_after_deadline`), never echoing its input.
 
 **Writes (6d).** `docket.writes` (critical) turns each write into one keyed `docket.core` call: `create_task_once`, `change_state_once` for complete and cancel, or `edit_task_once` for the 6e edits. The `request_key` (Conductor's `<run id>:<step id>`) is kept in `request_keys` with the request, including the tool name, so the same key and arguments answer the same task with `changed` false and write nothing, even after the owner reopens it; the same key with other arguments is `key_reused`. A refused write keeps no key. Each write answers the task, as `get_task`'s task fields, plus `changed`.
 
-**Trust boundary.** The app cannot tell whether a stdio caller asked you first; it relies on Conductor's approval policy, as `finances` does for its proposal tools. Every write through MCP is recorded with source `agent` and the request key, and `docket audit` lists them.
+**Trust boundary.** The app cannot tell whether a stdio caller asked you first; it relies on Conductor's approval policy, as `finances` does for its proposal tools. The same holds for Hermes over HTTP: the Keychain token shows the caller is Hermes, not who its user is. Every write through MCP is recorded with source `agent` and the request key, and `docket audit` lists them.
 
 ## Service runtime (Stage 5)
 
 `docket run` runs the API, the reminder loop and the calendar queue in one process, as a launchd LaunchAgent with `RunAtLoad` and `KeepAlive`, like the email service. The Mac never sleeps. `docket status` shows the last loop time, queued sends and open problems.
 
-**`docket run` (Phase 5g).** `service.run_service(settings, *, notifier, say)` checks the home zone, then builds the API (`server.build_app`), and only then installs a SIGTERM and SIGINT handler that sets the loop's stop event. It serves with uvicorn in the main thread, which takes the signals, and, when a notifier is given, runs `run_loop` in a `docket-loop` thread with its own store and `DOCKET_DIGEST_TIME` (`HH:MM`, default 07:00). When the server stops, the loop is stopped and joined and the earlier handlers come back, so a signal ends the process with exit 0. uvicorn re-raises a caught signal once it has shut down, so without that handler SIGTERM would end the process at once (exit 143). A loop thread that ends on an error leaves the API serving, silently; `docket status` shows the stale pass. Until Stage 4 no notifier exists: `docket run` serves the API and says reminders wait for Discord. `docket serve` still runs the API alone.
+**`docket run` (Phase 5g).** `service.run_service(settings, *, notifier, say)` checks the home zone, then builds the API (`server.build_app`), and only then installs a SIGTERM and SIGINT handler that sets the loop's stop event. It serves with uvicorn in the main thread, which takes the signals, and, when a notifier is given, runs `run_loop` in a `docket-loop` thread with its own store and `DOCKET_DIGEST_TIME` (`HH:MM`, default 07:00). When the server stops, the loop is stopped and joined and the earlier handlers come back, so a signal ends the process with exit 0. uvicorn re-raises a caught signal once it has shut down, so without that handler SIGTERM would end the process at once (exit 143). A loop thread that ends on an error leaves the API serving, silently; `docket status` shows the stale pass. Until the outbox phases (Stage 4, replaced) no notifier exists: `docket run` serves the API and says reminders wait for Hermes; the planned change makes the loop run without a notifier. `docket serve` still runs the API alone.
 
 ## Failure handling
 
 | Failure | Outcome |
 | --- | --- |
-| Discord service unreachable | Sends stay queued and retry; local alert after 15 minutes; one message when fixed |
-| Two loops, or a retried send | Claims stop a reminder from posting twice |
+| Hermes not pulling or not acknowledging | Posts stay queued; an unacknowledged claim expires after 5 minutes and is re-issued with the same retry key; local alert after 15 minutes (`docket status`) |
+| Two loops, or a re-issued claim | Claims and retry keys stop a reminder from being sent twice |
 | Calendar API down or token expired | Task and reminders unaffected; writes queued; alert |
 | EventKit helper hangs or is refused | Timeout; iCloud named as a failed backend in the answer; alert pointing to `docket eventkit-setup` |
-| Event moved or deleted | Reminder held; question on Discord |
+| Event moved or deleted | Reminder held; item held for Hermes to read |
 | Restart or crash | Missed reminders sent as one status message per task |
 | Daylight-saving change | Offsets from the stored instant; days in your zone |
 | Duplicate create | Same key: same answer. Follow-up email in a known thread: the email service sends a link, not a task |
-| A press from anyone else | Ignored, nothing recorded but the attempt |
+| An MCP call without the Keychain token | Refused, nothing recorded |
 
 ## Repository tooling and tests
 
@@ -306,7 +311,6 @@ docket/
     writes.py           agent writes as keyed core calls (critical, 6d)
     mcp_server/         server.py: thin tools over reads and writes (critical)
     cli.py              thin Typer commands
-    discord_client.py   the shared Discord service's client (Stage 4)
     service.py          docket run (Stage 5)
     calendar/           google.py, eventkit.py, graph.py, sync.py, reconcile.py (Stages 7 to 9)
   helpers/eventkit/     the read-only EventKit helper (Stage 8)
@@ -317,9 +321,9 @@ Phase 5c adds `reminder_plan.py`, the pure planner that `reminders`, `core` and 
 
 ## Privacy and security boundary
 
-- **No model, no email text.** The app holds titles, times, ids and links. A title that came from an email is plain text of at most 100 characters, treated as data: shown in code blocks on Discord, never as markdown or a link.
-- **Network.** The app connects only to the shared Discord service on 127.0.0.1, Google's OAuth and Calendar endpoints, and (from its phase) Microsoft's sign-in and Graph. It listens only on 127.0.0.1. The EventKit helper runs as a child process. No telemetry: the `mcp` SDK's OpenTelemetry API is a no-op because no OpenTelemetry SDK or exporter is installed, and a given test keeps it that way.
+- **No model, no email text.** The app holds titles, times, ids and links. A title that came from an email is plain text of at most 100 characters, treated as data: handed to Hermes as plain text, which must never render it as markdown, a link or a mention.
+- **Network.** The app connects only to Google's OAuth and Calendar endpoints and, from its phase, Microsoft's sign-in and Graph; it has no outbound path to Discord. It listens only on 127.0.0.1 (the API and the MCP HTTP endpoint). The EventKit helper runs as a child process. No telemetry: the `mcp` SDK's OpenTelemetry API is a no-op because no OpenTelemetry SDK or exporter is installed, and a given test keeps it that way.
 - **Calendar data out.** Only the approved title and the deadline reach the Tasks calendar. Reads bring other events' titles and times into memory for one answer; they are not stored.
 - **Least access.** Google: `calendar.app.created` writes only to the calendar the app made; `calendar.calendarlist.readonly` and `calendar.events.readonly` read. Microsoft Graph: `Calendars.ReadBasic`, personal accounts only, which leaves out event bodies. Both are to be confirmed in a spike before their phase.
-- **Sign-in.** Every API client has its own Keychain token, and the token fixes which source it may claim. Presses are checked against your Discord user id.
+- **Sign-in.** Every API client has its own Keychain token, and the token fixes which source it may claim. Hermes calls MCP over local HTTP with a Keychain token; only Hermes calls the write and acknowledge tools, and the app cannot verify who Hermes's user is.
 - **Secrets** come only from the Keychain, never from settings, files or logs.

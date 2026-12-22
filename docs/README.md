@@ -2,7 +2,7 @@
 
 Started Nov 9, 2026 · @Richard · split into separate docs Nov 14, 2026
 
-The tasks app (the Python package `docket`) is the single source of truth for tasks, reminders and calendar sync. A task exists only after you approve it: in the email service, in Conductor, or on one of the app's own proposal cards. It runs on the home Mac, holds no model, and reaches you through the shared Discord service.
+The tasks app (the Python package `docket`) is the single source of truth for tasks, reminders and calendar sync. A task exists only after you approve it: in the email service, in Conductor, or by a keyed MCP call from Hermes relaying your decision on a proposal. It runs on the home Mac, holds no model, and reaches you through Hermes, which pulls what is due over MCP and sends it through Discord; the app never contacts Discord.
 
 ## Documents
 
@@ -10,7 +10,7 @@ The tasks app (the Python package `docket`) is the single source of truth for ta
 | --- | --- |
 | [Purpose and scope](purpose-and-scope.md) | What the app is for, and what v1 includes and leaves out |
 | [Decisions](decisions.md) | Every major decision, with the reason and the option rejected |
-| [Architecture](architecture.md) | Components, data model, intake, the reminder engine, Discord, calendars, MCP tools, failures, the privacy boundary |
+| [Architecture](architecture.md) | Components, data model, intake, the reminder engine, the outbox for Hermes, calendars, MCP tools, failures, the privacy boundary |
 | [Roadmap](roadmap.md) | Build order, acceptance tests, work in the other projects, deferred items |
 | [Open questions](open-questions.md) | Decisions still to make |
 | [Testing](testing.md) | Test layers, rules and critical modules |
@@ -31,9 +31,9 @@ The original single document is kept in [archive/](archive/Tasks,%20Scheduling%2
 
 | Project | Role | How it reaches the tasks app |
 | --- | --- | --- |
-| `emails` (mailroom) | Reads mail, runs its own Discord approvals | `POST /tasks` and `POST /tasks/<id>/links` with tasks you already approved |
+| `emails` (mailroom) | Reads mail, runs its own approvals | `POST /tasks` and `POST /tasks/<id>/links` with tasks you already approved |
 | `langgraph` (Conductor) | The supervisor agent | Launches `docket mcp serve` over stdio; write tools run only after you approve the step in Conductor |
-| `switchboard` (planned) | The shared Discord service | Posts the app's cards and forwards your button presses to it |
+| Hermes | An agent that talks to you through Discord | Calls the app's MCP tools over local HTTP with a Keychain token: pulls and acknowledges sends, snoozes, approves proposals |
 | `finances` | Personal finance | None; the source of the shared conventions |
 
 ## Workflow

@@ -37,7 +37,7 @@ The tests are grouped into the sections of `tests/sections.toml`. Each spec name
 
 - **Commands** start with `.venv/bin/python` (or `.venv/bin/docket`). Never type `python`, `python3`, `ruff`, or `pytest` on their own. Do not activate the virtual environment, and do not create one after Phase 0. Install packages only when the spec has a step for it, with `pip install -q`.
 - **Git.** Do not commit. Never run `git restore`, `git checkout`, `git reset`, `git stash`, or `git clean`.
-- **Real systems.** Do not connect to Google, Microsoft Graph, the shared Discord service, Discord, the email service or Conductor, do not run the EventKit helper against real calendars, and do not read the Keychain or the data folder. Tests replace them. The owner runs the real thing after verification.
+- **Real systems.** Do not connect to Google, Microsoft Graph, the email service, Conductor or Hermes, do not run the EventKit helper against real calendars, and do not read the Keychain or the data folder. Tests replace them. The owner runs the real thing after verification.
 - **Tests** use synthetic data only, touch no network, and read time and ids only through replaced `docket.clock.now` and `docket.ids.new_id`.
 - Everything in `AGENTS.md` applies.
 
@@ -94,7 +94,7 @@ When you are run again after a stop or a FAIL (the spec then has a Corrections s
 - Judge code by what it does, never by resemblance to another way of writing it.
 - **Coverage reached the wrong way is a finding**: a test that runs a line but asserts nothing about what it does, a `# pragma: no cover` the spec did not allow, or code the spec requires removed to close a gap.
 - **Spot checks**: for each row of the guide's spot-check table, copy the module outside the repository first, make the named one-line change, run the deciding test (`-q --tb=line`; `-vv` only for a row whose result isn't the "Broken" value), and confirm it fails (`scripts/spot_check.py` does all of this for a module under `src/`); then restore the file from your copy (never with `git checkout` or `git restore`), clear `__pycache__`, and confirm `git diff` is as before.
-- **Real systems**: like the coder, never connect to Google, Microsoft Graph, the shared Discord service, Discord, the email service or Conductor, never run the EventKit helper against real calendars, and never read the Keychain.
+- **Real systems**: like the coder, never connect to Google, Microsoft Graph, the email service, Conductor or Hermes, never run the EventKit helper against real calendars, and never read the Keychain.
 
 ### Report and verdict
 

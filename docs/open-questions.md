@@ -23,4 +23,4 @@
 - [x] **Time block.** A dated task gets a due-date event only; a work time only when you plan one.
 - [x] **Email approvals.** The email service's approval is final; the tasks app does not ask again.
 - [x] **Agent approvals.** Approving the Conductor step is final.
-- [x] **Discord.** A shared Discord service of its own.
+- [x] **Discord.** None in the app (changed 2026-12-22): Hermes pulls over MCP and sends through Discord itself.
