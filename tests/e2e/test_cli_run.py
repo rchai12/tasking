@@ -22,16 +22,18 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_run_says_where_and_that_reminders_wait(
     fake_keychain: FakeKeychain, ran: list, tmp_path: Path
 ) -> None:
     issue_token("email")
     result = run("run")
-    assert (result.exit_code, result.stdout, result.stderr) == (
-        0,
-        "Serving on http://127.0.0.1:8767\nReminders are not sent until Discord is connected.\n",
-        "",
-    )
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert result.stdout.splitlines() == [
+        "Serving on http://127.0.0.1:8767",
+        "MCP is not served: run docket clients add hermes.",
+        "Reminders are not sent until Discord is connected.",
+    ]
     assert [(call["host"], call["port"]) for call in ran] == [("127.0.0.1", 8767)]
     with sqlite3.connect(tmp_path / "data" / "docket.sqlite3") as db:
         assert db.execute("SELECT count(*) FROM loop_status").fetchone() == (0,)

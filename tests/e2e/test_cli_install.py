@@ -64,6 +64,7 @@ def test_install_says_what_it_did(ready: Path, tmp_path: Path) -> None:
     assert agent(tmp_path).is_file()
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_install_writes_the_settings_this_command_ran_with(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -77,6 +78,7 @@ def test_install_writes_the_settings_this_command_ran_with(
         "DOCKET_TIME_ZONE": ZONE,
         "DOCKET_WORK_MINUTES": "90",
         "DOCKET_WEB_PORT": "9100",
+        "DOCKET_MCP_PORT": "8768",
         "DOCKET_DIGEST_TIME": "06:30",
     }
     assert found["ProgramArguments"] == [str(ready), "run"]

@@ -85,6 +85,7 @@ def old_task(tmp_path: Path) -> str:
         return task.id
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_the_prune_job_runs_without_a_notifier(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -102,6 +103,7 @@ def test_the_prune_job_runs_without_a_notifier(
     assert served == [(8767, True)]
     assert said == [
         "Serving on http://127.0.0.1:8767",
+        "MCP is not served: run docket clients add hermes.",
         "Reminders are not sent until Discord is connected.",
     ]
     assert not prune_alive()

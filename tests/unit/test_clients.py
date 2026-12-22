@@ -17,11 +17,12 @@ from tests.fakes import FakeKeychain
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_the_names() -> None:
-    assert CLIENTS == ("email",)
+    assert CLIENTS == ("email", "hermes")
     assert token_name("email") == "client.email"
     assert ALREADY_MESSAGE == "email already has a token; use --replace to issue a new one."
-    assert UNKNOWN_CLIENT_MESSAGE == "Clients are: email."
+    assert UNKNOWN_CLIENT_MESSAGE == "Clients are: email, hermes."
 
 
 def test_a_token_is_issued_and_kept(fake_keychain: FakeKeychain) -> None:

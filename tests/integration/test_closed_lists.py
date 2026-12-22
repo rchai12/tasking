@@ -223,6 +223,7 @@ def test_each_key_check_asks_domain(
     assert (refuse(tmp_path / "docket.sqlite3"), asked) == (answer, [KEY])
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_derived_values_follow_domain() -> None:
     finished = subprocess.run(
         [sys.executable, "-I", "-c", CHILD, str(PACKAGE.parent)],
@@ -234,7 +235,7 @@ def test_derived_values_follow_domain() -> None:
         "due_window": 45.0,
         "late_minutes": [45, 60, 120, 180, 240, 480, 720],
         "kind_order": {"late": 0, "due": 1, "due_soon": 2, "before": 3, "start": 4},
-        "clients": ["synthetic-client"],
+        "clients": ["synthetic-client", "hermes"],
     }
 
 

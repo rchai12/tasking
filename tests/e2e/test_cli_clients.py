@@ -36,9 +36,14 @@ def test_replace_issues_a_new_token(fake_keychain: FakeKeychain) -> None:
     assert fake_keychain.secrets[("docket", "client.email")] == result.stdout.strip()
 
 
+@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_an_unknown_client_is_refused(fake_keychain: FakeKeychain) -> None:
     result = run("clients", "add", "camera")
-    assert (result.exit_code, result.stdout, result.stderr) == (1, "", "Clients are: email.\n")
+    assert (result.exit_code, result.stdout, result.stderr) == (
+        1,
+        "",
+        "Clients are: email, hermes.\n",
+    )
     assert fake_keychain.writes == []
 
 
