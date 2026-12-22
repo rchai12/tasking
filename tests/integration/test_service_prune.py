@@ -85,7 +85,6 @@ def old_task(tmp_path: Path) -> str:
         return task.id
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_prune_job_runs_without_a_notifier(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -108,7 +107,6 @@ def test_the_prune_job_runs_without_a_notifier(
     assert not prune_alive()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_prune_job_removes_what_is_past_its_year(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -125,7 +123,6 @@ def test_the_prune_job_removes_what_is_past_its_year(
         assert opened.prune_run(T0.date()) == PruneRun(day=T0.date(), at=T0, links=1, keys=1)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_prune_job_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -144,7 +141,6 @@ def test_the_prune_job_opens_its_own_store_in_its_own_thread(
     assert opened_in == [PRUNES]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_prune_job_that_cannot_start_leaves_the_api_serving_and_says_nothing(
     ready: None,
     monkeypatch: pytest.MonkeyPatch,
@@ -166,7 +162,6 @@ def test_a_prune_job_that_cannot_start_leaves_the_api_serving_and_says_nothing(
     assert capsys.readouterr() == ("", "")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGINT], ids=["sigterm", "sigint"])
 def test_a_stop_signal_ends_the_prune_job_and_the_handlers_are_restored(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stop: signal.Signals
@@ -190,7 +185,6 @@ def test_a_stop_signal_ends_the_prune_job_and_the_handlers_are_restored(
     assert {sig: signal.getsignal(sig) for sig in before} == before
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_api_that_fails_still_stops_the_prune_job(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

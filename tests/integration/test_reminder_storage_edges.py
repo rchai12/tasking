@@ -126,7 +126,6 @@ def test_a_malformed_legacy_time_keeps_version_three(tmp_path) -> None:
         assert db.execute("PRAGMA user_version").fetchone() == (3,)
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_inactive_and_empty_legacy_plans_upgrade_without_clock_or_ids(
     tmp_path, monkeypatch
 ) -> None:

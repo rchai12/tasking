@@ -25,3 +25,7 @@ def select_request_key(connection: sqlite3.Connection, client: str, key: str) ->
         "WHERE client = ? AND key = ?",
         (client, key),
     ).fetchone()
+
+
+def delete_for_task(connection: sqlite3.Connection, task: int) -> sqlite3.Cursor:
+    return connection.execute("DELETE FROM request_keys WHERE task = ?", (task,))

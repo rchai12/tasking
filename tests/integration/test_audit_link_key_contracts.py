@@ -326,7 +326,6 @@ def test_extracted_reads_cover_empty_rows_and_both_key_targets(tmp_path: Path) -
         assert store.links("t1' OR 1=1 --") == []
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_legacy_reference_upgrade_keeps_the_store_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -13,7 +13,6 @@ from tests.support import fixed_times
 MARK_5I = "Phase 5i given test: remove this marker"
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 @pytest.mark.parametrize("start", [0, 2], ids=["new", "populated-v2"])
 def test_migration_preserves_rows_ids_sequences_and_invariants(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, start: int

@@ -87,7 +87,6 @@ def test_exact_cap_and_non_email_rows_upgrade_unchanged(tmp_path: Path) -> None:
     assert snapshot(path) == before
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_version_one_keeps_its_rows_through_every_migration(tmp_path: Path) -> None:
     path = tmp_path / "docket.sqlite3"
     db = sqlite3.connect(path, isolation_level=None)

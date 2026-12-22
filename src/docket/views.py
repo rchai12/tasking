@@ -224,3 +224,12 @@ def problem_lines(found: tuple[Problem, ...], home: str, now: datetime) -> list[
     if not found:
         return []
     return ["Problems:"] + [f"- {_problem_text(problem, home, now)}" for problem in found]
+
+
+def prune_lines(links: int, keys: int, skipped: tuple[str, ...]) -> list[str]:
+    link_noun = "link" if links == 1 else "links"
+    key_noun = "retry key" if keys == 1 else "retry keys"
+    lines = [f"Pruned {links} {link_noun} and {keys} {key_noun}."]
+    if skipped:
+        lines.append("Skipped tasks: " + ", ".join(skipped))
+    return lines

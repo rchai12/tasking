@@ -58,20 +58,17 @@ def add_rows(opened: Store, task_id: str, *, keys: int = 1, links: int = 1) -> N
             )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_names() -> None:
     assert SCHEMA_VERSION == 8
     assert len(MIGRATIONS) == 8
     assert PRUNE_RUN_MESSAGE == "invalid prune run"
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_prune_table_holds_a_day_an_instant_and_two_counts(store: Store) -> None:
     columns = store._connection.execute("PRAGMA table_info(prune_runs)").fetchall()
     assert [column["name"] for column in columns] == ["day", "at", "links", "keys"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_prune_run_is_never_removed(store: Store, path: Path) -> None:
     with store.transaction():
         store.record_prune(DAY, at=T0, links=0, keys=0)
@@ -80,7 +77,6 @@ def test_a_prune_run_is_never_removed(store: Store, path: Path) -> None:
         raw.execute("DELETE FROM prune_runs")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_only_ended_tasks_are_listed(store: Store) -> None:
     add(store, "open")
     add(store, "in_progress")
@@ -89,12 +85,10 @@ def test_only_ended_tasks_are_listed(store: Store) -> None:
     assert store.ended_task_ids() == ("t3", "t4")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_empty_store_lists_no_ended_task(store: Store) -> None:
     assert store.ended_task_ids() == ()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_pruning_a_task_removes_its_links_and_keys_and_counts_them(store: Store) -> None:
     task_id = add(store, "done")
     add_rows(store, task_id, keys=2, links=2)
@@ -105,7 +99,6 @@ def test_pruning_a_task_removes_its_links_and_keys_and_counts_them(store: Store)
     assert store.request_key("email", f"{task_id}-k1") is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_pruning_one_task_keeps_every_other_tasks_rows(store: Store) -> None:
     kept = add(store, "done")
     gone = add(store, "cancelled")
@@ -117,7 +110,6 @@ def test_pruning_one_task_keeps_every_other_tasks_rows(store: Store) -> None:
     assert store.request_key("email", f"{kept}-k0") is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_task_row_itself_survives_the_prune_unchanged(store: Store) -> None:
     task_id = add(store, "done")
     add_rows(store, task_id)
@@ -128,14 +120,12 @@ def test_the_task_row_itself_survives_the_prune_unchanged(store: Store) -> None:
     assert store.ended_task_ids() == (task_id,)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_nothing_to_prune_counts_zero(store: Store) -> None:
     task_id = add(store, "done")
     with store.transaction():
         assert store.prune_task(task_id, at=T0) == Pruned(links=0, keys=0)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_pruning_outside_a_transaction_is_refused(store: Store) -> None:
     task_id = add(store, "done")
     add_rows(store, task_id)
@@ -145,7 +135,6 @@ def test_pruning_outside_a_transaction_is_refused(store: Store) -> None:
     assert len(store.links(task_id)) == 1
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_pruning_at_a_time_that_is_not_utc_is_refused(store: Store) -> None:
     task_id = add(store, "done")
     add_rows(store, task_id)
@@ -156,7 +145,6 @@ def test_pruning_at_a_time_that_is_not_utc_is_refused(store: Store) -> None:
     assert len(store.links(task_id)) == 1
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_pruning_an_unknown_task_is_refused(store: Store) -> None:
     with store.transaction():
         with pytest.raises(StoreError) as raised:
@@ -164,7 +152,6 @@ def test_pruning_an_unknown_task_is_refused(store: Store) -> None:
     assert str(raised.value) == UNKNOWN_TASK_MESSAGE
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_run_is_recorded_and_read_back(store: Store) -> None:
     assert store.prune_run(DAY) is None
     with store.transaction():
@@ -173,7 +160,6 @@ def test_a_run_is_recorded_and_read_back(store: Store) -> None:
     assert store.prune_run(date(2026, 12, 21)) is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_second_run_on_the_same_day_adds_its_counts_and_moves_the_instant(
     store: Store,
 ) -> None:
@@ -186,7 +172,6 @@ def test_a_second_run_on_the_same_day_adds_its_counts_and_moves_the_instant(
     assert store._connection.execute("SELECT count(*) FROM prune_runs").fetchone()[0] == 1
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(("links", "keys"), [(-1, 0), (0, -1)], ids=["links", "keys"])
 def test_a_negative_count_is_refused(store: Store, links: int, keys: int) -> None:
     with store.transaction():
@@ -196,14 +181,12 @@ def test_a_negative_count_is_refused(store: Store, links: int, keys: int) -> Non
     assert store.prune_run(DAY) is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_recording_a_run_outside_a_transaction_is_refused(store: Store) -> None:
     with pytest.raises(StoreError) as raised:
         store.record_prune(DAY, at=T0, links=0, keys=0)
     assert str(raised.value) == TRANSACTION_MESSAGE
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_bad_stored_prune_time_is_refused(store: Store) -> None:
     store._connection.execute(
         "INSERT INTO prune_runs (day, at, links, keys) VALUES (?, ?, ?, ?)",

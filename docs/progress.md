@@ -400,3 +400,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - Start baseline confirmed exactly 2028 passed, 2 xfailed, matching the spec.
+
+## Phase 5i: The daily pruning job (2026-12-22)
+- Tests: 2056 -> 2131 (given 63)
+- New public names: docket.domain: PRUNE_AFTER_DAYS; docket.schema: MIGRATION_8; docket.store: Pruned, PruneRun, PRUNE_RUN_MESSAGE, Store.ended_task_ids, Store.prune_task, Store.record_prune, Store.prune_run; docket._store_prunes: save_run, select_run; docket._store_tasks: select_ended; docket._store_keys: delete_for_task; docket._store_links: delete_for_task; docket.pruning: PRUNE_SECONDS, PruneResult, cutoff, home_day, prune, prune_due, run_prunes; docket.service: PRUNE_THREAD; docket.views: prune_lines; docket.cli: prune
+- Changed files: 33
+- Deviations:
+  - None
+- Follow-ups:
+  - None

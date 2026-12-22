@@ -113,3 +113,11 @@ def select_existence(connection: sqlite3.Connection, number: int) -> sqlite3.Row
         "SELECT 1 FROM tasks WHERE number = ?",
         (number,),
     ).fetchone()
+
+
+def select_ended(connection: sqlite3.Connection, states: Sequence[str]) -> list[sqlite3.Row]:
+    marks = ", ".join("?" for _ in states)
+    return connection.execute(
+        f"SELECT number FROM tasks WHERE state IN ({marks}) ORDER BY number",
+        tuple(states),
+    ).fetchall()

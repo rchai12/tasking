@@ -255,6 +255,19 @@ BEGIN
 END;
 """
 
+MIGRATION_8 = """
+CREATE TABLE prune_runs (
+    day TEXT PRIMARY KEY CHECK (date(day) IS day),
+    at TEXT NOT NULL,
+    links INTEGER NOT NULL CHECK (links >= 0),
+    keys INTEGER NOT NULL CHECK (keys >= 0)
+) STRICT;
+CREATE TRIGGER prune_runs_are_never_removed BEFORE DELETE ON prune_runs
+BEGIN
+    SELECT RAISE(ABORT, 'prune runs are never removed');
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
     MIGRATION_2,
@@ -263,5 +276,6 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_5,
     MIGRATION_6,
     MIGRATION_7,
+    MIGRATION_8,
 )
 SCHEMA_VERSION = len(MIGRATIONS)

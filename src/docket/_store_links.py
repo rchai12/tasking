@@ -37,3 +37,7 @@ def select_link(connection: sqlite3.Connection, number: int) -> sqlite3.Row | No
         "SELECT number, task, provider, message_id, link, created_at FROM links WHERE number = ?",
         (number,),
     ).fetchone()
+
+
+def delete_for_task(connection: sqlite3.Connection, task: int) -> sqlite3.Cursor:
+    return connection.execute("DELETE FROM links WHERE task = ?", (task,))

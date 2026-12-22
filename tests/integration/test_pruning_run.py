@@ -15,7 +15,10 @@ MARK = "Phase 5i given test: remove this marker"
 NOW = datetime(2026, 12, 22, 16, tzinfo=UTC)
 CUTOFF = datetime(2025, 12, 22, 16, tzinfo=UTC)
 OLD = CUTOFF - timedelta(seconds=1)
+EARLY = datetime(2026, 12, 22, 2, tzinfo=UTC)
+LONG_GONE = datetime(2024, 1, 1, 12, tzinfo=UTC)
 DAY = date(2026, 12, 22)
+EARLY_DAY = date(2026, 12, 21)
 ZONE = "UTC"
 NY = "America/New_York"
 GMAIL = {"provider": "gmail", "message_id": "synthetic-id", "link": "https://mail.example/1"}
@@ -51,21 +54,18 @@ def rows(opened: Store, task_id: str) -> tuple[int, bool]:
     return len(opened.links(task_id)), opened.request_key("email", f"{task_id}-k") is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_task_ended_more_than_a_year_ago_loses_its_links_and_keys(store: Store) -> None:
     task_id = add(store, "done", OLD)
     assert pruning.prune(store, zone=ZONE, now=NOW) == PruneResult(day=DAY, links=1, keys=1)
     assert rows(store, task_id) == (0, False)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_task_ended_exactly_a_year_ago_keeps_its_rows(store: Store) -> None:
     task_id = add(store, "done", CUTOFF)
     assert pruning.prune(store, zone=ZONE, now=NOW) == PruneResult(day=DAY, links=0, keys=0)
     assert rows(store, task_id) == (1, True)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("state", ["open", "in_progress"], ids=["open", "in-progress"])
 def test_an_open_task_keeps_its_rows_however_old(store: Store, state: str) -> None:
     task_id = add(store, state, datetime(2020, 1, 1, tzinfo=UTC))
@@ -73,7 +73,6 @@ def test_an_open_task_keeps_its_rows_however_old(store: Store, state: str) -> No
     assert rows(store, task_id) == (1, True)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_task_rows_themselves_are_never_removed(store: Store) -> None:
     task_id = add(store, "done", OLD)
     before = store.task(task_id)
@@ -82,7 +81,6 @@ def test_the_task_rows_themselves_are_never_removed(store: Store) -> None:
     assert [task.id for task in store.tasks()] == [task_id]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_task_with_a_bad_stored_time_is_skipped_and_named_while_the_others_are_pruned(
     store: Store,
 ) -> None:
@@ -100,23 +98,19 @@ def test_a_task_with_a_bad_stored_time_is_skipped_and_named_while_the_others_are
     assert rows(store, bad) == (1, True)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_run_is_recorded_with_the_home_day_and_the_counts(store: Store) -> None:
-    add(store, "done", OLD)
-    result = pruning.prune(store, zone=NY, now=datetime(2026, 12, 22, 2, tzinfo=UTC))
-    assert result == PruneResult(day=date(2026, 12, 21), links=1, keys=1)
-    assert store.prune_run(date(2026, 12, 21)) == PruneRun(
-        day=date(2026, 12, 21), at=datetime(2026, 12, 22, 2, tzinfo=UTC), links=1, keys=1
-    )
+    # EARLY is still the day before in New York, and LONG_GONE is far past cutoff(EARLY).
+    add(store, "done", LONG_GONE)
+    assert pruning.prune(store, zone=NY, now=EARLY) == PruneResult(day=EARLY_DAY, links=1, keys=1)
+    assert store.prune_run(EARLY_DAY) == PruneRun(day=EARLY_DAY, at=EARLY, links=1, keys=1)
+    assert store.prune_run(DAY) is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_run_with_nothing_to_prune_is_still_recorded(store: Store) -> None:
     assert pruning.prune(store, zone=ZONE, now=NOW) == PruneResult(day=DAY, links=0, keys=0)
     assert store.prune_run(DAY) == PruneRun(day=DAY, at=NOW, links=0, keys=0)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_due_runs_once_a_home_day(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     add(store, "done", OLD)
     fixed_times(monkeypatch, "2026-12-22T16:00:00+00:00", "2026-12-22T18:00:00+00:00")
@@ -125,7 +119,6 @@ def test_prune_due_runs_once_a_home_day(store: Store, monkeypatch: pytest.Monkey
     assert store.prune_run(DAY) == PruneRun(day=DAY, at=NOW, links=1, keys=1)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_due_runs_again_on_a_new_home_day(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -137,7 +130,6 @@ def test_prune_due_runs_again_on_a_new_home_day(
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_run_prunes_runs_a_pass_until_the_stop_is_set(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -153,7 +145,6 @@ def test_run_prunes_runs_a_pass_until_the_stop_is_set(
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_run_prunes_with_a_stop_already_set_runs_no_pass(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:

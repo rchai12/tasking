@@ -58,7 +58,6 @@ def remaining(tmp_path: Path) -> tuple[int, int]:
     return links, keys
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_says_what_went(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     plant()
     fixed_times(monkeypatch, NOW)
@@ -71,14 +70,12 @@ def test_prune_says_what_went(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     assert remaining(tmp_path) == (0, 0)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_on_an_empty_store_removes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_times(monkeypatch, NOW)
     result = run("prune")
     assert (result.exit_code, result.stdout) == (0, "Pruned 0 links and 0 retry keys.\n")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_keeps_the_rows_of_a_task_ended_within_the_year(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -89,7 +86,6 @@ def test_prune_keeps_the_rows_of_a_task_ended_within_the_year(
     assert remaining(tmp_path) == (1, 1)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_records_the_run_on_the_home_day(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -100,7 +96,6 @@ def test_prune_records_the_run_on_the_home_day(
         assert store.prune_run(DAY) == PruneRun(day=DAY, at=MOMENT, links=1, keys=1)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_by_hand_runs_again_on_a_day_already_pruned(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -116,7 +111,6 @@ def test_prune_by_hand_runs_again_on_a_day_already_pruned(
         )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_names_a_task_it_had_to_skip_and_prunes_the_rest(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -138,7 +132,6 @@ def test_prune_names_a_task_it_had_to_skip_and_prunes_the_rest(
     assert first != bad
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_refuses_a_newer_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     (tmp_path / "data").mkdir(mode=0o700)
     connection = sqlite3.connect(tmp_path / "data" / "docket.sqlite3")
@@ -153,7 +146,6 @@ def test_prune_refuses_a_newer_store(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_prune_without_a_home_zone_refuses_before_the_store(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

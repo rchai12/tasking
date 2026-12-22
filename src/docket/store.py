@@ -18,6 +18,7 @@ from docket import (
     _store_loop,
     _store_migrate,
     _store_posts,
+    _store_prunes,
     _store_reminders,
     _store_tasks,
     domain,
@@ -37,6 +38,7 @@ TRANSACTION_MESSAGE = "a write needs a transaction"
 NESTED_MESSAGE = "a transaction is already open"
 UNKNOWN_TASK_MESSAGE = "unknown task"
 UNKNOWN_LINK_MESSAGE = "unknown link"
+PRUNE_RUN_MESSAGE = "invalid prune run"
 
 _ROW_ID = re.compile(r"[tlrpd]([1-9][0-9]*)")
 
@@ -148,6 +150,20 @@ class RequestKey:
     task_id: str
     link_id: str | None
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class Pruned:
+    links: int
+    keys: int
+
+
+@dataclass(frozen=True)
+class PruneRun:
+    day: date
+    at: datetime
+    links: int
+    keys: int
 
 
 def _statements(script: str) -> list[str]:
@@ -912,6 +928,34 @@ class Store:
             queued_at=queued_at,
             claimed_at=_utc(row["claimed_at"], "digest time", identifier),
             sent_at=_utc(row["sent_at"], "digest time", identifier),
+        )
+
+    def ended_task_ids(self) -> tuple[str, ...]:
+        rows = _store_tasks.select_ended(self._connection, domain.ENDED_STATES)
+        return tuple(f"t{row['number']}" for row in rows)
+
+    def prune_task(self, task_id: str, *, at: datetime) -> Pruned:
+        self._require_write(at)
+        number = self._require_task(task_id)
+        keys = _store_keys.delete_for_task(self._connection, number).rowcount
+        links = _store_links.delete_for_task(self._connection, number).rowcount
+        return Pruned(links=links, keys=keys)
+
+    def record_prune(self, day: date, *, at: datetime, links: int, keys: int) -> None:
+        self._require_write(at)
+        if links < 0 or keys < 0:
+            raise StoreError(PRUNE_RUN_MESSAGE)
+        _store_prunes.save_run(self._connection, day.isoformat(), _instant(at), links, keys)
+
+    def prune_run(self, day: date) -> PruneRun | None:
+        row = _store_prunes.select_run(self._connection, day.isoformat())
+        if row is None:
+            return None
+        return PruneRun(
+            day=day,
+            at=cast(datetime, _utc(row["at"], "prune time", day.isoformat())),
+            links=row["links"],
+            keys=row["keys"],
         )
 
 

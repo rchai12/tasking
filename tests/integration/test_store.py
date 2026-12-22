@@ -61,7 +61,6 @@ def raw(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path, isolation_level=None)
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_the_names() -> None:
     assert DB_FILENAME == "docket.sqlite3"
     assert SCHEMA_MESSAGE == "unsupported schema version"
@@ -71,7 +70,6 @@ def test_the_names() -> None:
     assert SCHEMA_VERSION == 8
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_opening_makes_a_private_file_in_wal_mode(store: Store, path: Path) -> None:
     add(store)
     assert mode(path) == 0o600

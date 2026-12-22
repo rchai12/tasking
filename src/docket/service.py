@@ -4,11 +4,12 @@ import signal
 import threading
 from collections.abc import Callable
 
-from docket import config, reminders, server, store
+from docket import config, pruning, reminders, server, store
 from docket.config import Settings
 from docket.notifier import Notifier
 
 LOOP_THREAD = "docket-loop"
+PRUNE_THREAD = "docket-prune"
 NO_NOTIFIER_LINE = "Reminders are not sent until Discord is connected."
 
 
@@ -27,9 +28,15 @@ def run_service(
         stop.set()
 
     thread: threading.Thread | None = None
+    prune_thread = threading.Thread(
+        target=_prunes,
+        args=(settings, zone, stop),
+        name=PRUNE_THREAD,
+    )
     try:
         signal.signal(signal.SIGTERM, handle)
         signal.signal(signal.SIGINT, handle)
+        prune_thread.start()
         say(f"Serving on http://127.0.0.1:{settings.web_port}")
         if notifier is None:
             say(NO_NOTIFIER_LINE)
@@ -45,6 +52,7 @@ def run_service(
         stop.set()
         if thread is not None:
             thread.join()
+        prune_thread.join()
         signal.signal(signal.SIGTERM, previous[signal.SIGTERM])
         signal.signal(signal.SIGINT, previous[signal.SIGINT])
 
@@ -59,5 +67,13 @@ def _loop(settings: Settings, notifier: Notifier, zone: str, stop: threading.Eve
                 at=settings.digest_time,
                 stop=stop,
             )
+    except Exception:
+        return
+
+
+def _prunes(settings: Settings, zone: str, stop: threading.Event) -> None:
+    try:
+        with store.open_store(settings) as opened:
+            pruning.run_prunes(opened, zone=zone, stop=stop)
     except Exception:
         return

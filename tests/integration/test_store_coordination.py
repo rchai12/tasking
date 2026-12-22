@@ -15,7 +15,6 @@ from tests.startup_cases import held_gate, open_child, prepare
 MARK_5I = "Phase 5i given test: remove this marker"
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 @pytest.mark.parametrize("version", [0, 1, 2, 6], ids=["empty", "v1", "v2", "current"])
 def test_two_processes_initialize_the_same_database_once(tmp_path: Path, version: int) -> None:
     path = tmp_path / "docket.sqlite3"
@@ -190,6 +189,7 @@ def test_migration_foreign_keys_remain_scoped_to_the_reference_rebuild(
         (5, 1),
         (5, 1),
         (6, 1),
+        (7, 1),
     ]
 
 

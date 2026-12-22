@@ -45,7 +45,6 @@ def store(base_store: Store):
     yield base_store
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_the_names() -> None:
     assert UNKNOWN_LINK_MESSAGE == "unknown link"
     assert len(MIGRATIONS) == 8
@@ -238,7 +237,6 @@ def test_a_key_is_used_once_per_client(store: Store) -> None:
     assert found is not None and found.task_id == "t1"
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_a_version_1_database_moves_to_version_2_keeping_its_tasks(path: Path) -> None:
     connection = sqlite3.connect(path, isolation_level=None)
     connection.executescript(MIGRATIONS[0])

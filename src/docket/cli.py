@@ -6,7 +6,7 @@ from typing import NoReturn
 
 import typer
 
-from docket import __version__, clock, domain, parsing, problems
+from docket import __version__, clock, domain, parsing, problems, pruning
 from docket.clients import ClientError, issue_token
 from docket.config import ConfigError, Settings, get_settings, home_zone
 from docket.core import CoreError, Outcome, change_state, create_task, edit_task
@@ -29,6 +29,7 @@ from docket.views import (
     loop_status_lines,
     planned_text,
     problem_lines,
+    prune_lines,
     refusal_text,
     task_detail,
     task_line,
@@ -163,6 +164,16 @@ def status() -> None:
     for line in loop_status_lines(found, home, now):
         print(line)
     for line in problem_lines(problems.find_problems(found, queue, now), home, now):
+        print(line)
+
+
+@app.command()
+def prune() -> None:
+    settings, home = _home()
+    with _store(settings) as store:
+        now = clock.now()
+        result = pruning.prune(store, zone=home, now=now)
+    for line in prune_lines(result.links, result.keys, result.skipped):
         print(line)
 
 

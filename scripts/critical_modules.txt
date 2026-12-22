@@ -26,8 +26,10 @@ _store_posts.py
 _store_digests.py
 _store_migrate.py
 _store_loop.py
+_store_prunes.py
 problems.py
 reads.py
 writes.py
 mcp_server/server.py
 service.py
+pruning.py

@@ -137,7 +137,6 @@ def test_with_a_notifier_the_loop_runs_beside_the_api(
     )
 
 
-@pytest.mark.xfail(reason=MARK_5I, strict=True)
 def test_the_loop_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
