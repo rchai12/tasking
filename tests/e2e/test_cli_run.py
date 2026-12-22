@@ -22,7 +22,6 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_run_says_where_and_that_reminders_wait(
     fake_keychain: FakeKeychain, ran: list, tmp_path: Path
 ) -> None:

@@ -82,7 +82,6 @@ def mcp_alive() -> bool:
     return any(thread.name == MCP for thread in threading.enumerate())
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_without_a_hermes_token_no_listener_runs(
     ready: None, doubles: Doubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -97,7 +96,6 @@ def test_without_a_hermes_token_no_listener_runs(
     assert (doubles.ports, doubles.made) == ([], [])
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_with_a_hermes_token_the_listener_runs_beside_the_api(
     ready: None,
     doubles: Doubles,
@@ -122,7 +120,6 @@ def test_with_a_hermes_token_the_listener_runs_beside_the_api(
     assert [listener.thread for listener in doubles.listeners] == [MCP]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_listener_is_stopped_and_joined_when_the_server_returns(
     ready: None,
     doubles: Doubles,
@@ -142,7 +139,6 @@ def test_the_listener_is_stopped_and_joined_when_the_server_returns(
     assert not mcp_alive()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_api_that_fails_still_stops_the_listener(
     ready: None,
     doubles: Doubles,
@@ -164,7 +160,6 @@ def test_an_api_that_fails_still_stops_the_listener(
     assert not mcp_alive()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_mcp_app_is_built_on_the_main_thread_before_a_line_is_said(
     ready: None,
     doubles: Doubles,
@@ -185,7 +180,6 @@ def test_the_mcp_app_is_built_on_the_main_thread_before_a_line_is_said(
     assert said == [SERVING, MCP_LINE, WAITING]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(
     ("setup", "error", "message"),
     [

@@ -133,6 +133,5 @@ def test_unknown_token_still_fails_before_body_or_store(
     assert opened.stores == []
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_no_new_production_client_is_enabled() -> None:
     assert clients.CLIENTS == ("email", "hermes")

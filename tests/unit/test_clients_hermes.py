@@ -21,7 +21,6 @@ MARK = "Phase 4a given test: remove this marker"
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_names() -> None:
     assert domain.HERMES_CLIENT == "hermes"
     assert domain.MCP_CLIENTS == ("hermes",)
@@ -31,7 +30,6 @@ def test_the_names() -> None:
     assert token_name("hermes") == "client.hermes"
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_hermes_token_is_issued_and_read_back(fake_keychain: FakeKeychain) -> None:
     assert mcp_token() is None
     token = issue_token("hermes")
@@ -40,7 +38,6 @@ def test_a_hermes_token_is_issued_and_read_back(fake_keychain: FakeKeychain) -> 
     assert mcp_token() == token
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_intake_api_never_accepts_the_hermes_token(fake_keychain: FakeKeychain) -> None:
     hermes = issue_token("hermes")
     assert client_tokens() == {}
@@ -49,7 +46,6 @@ def test_the_intake_api_never_accepts_the_hermes_token(fake_keychain: FakeKeycha
     assert hermes not in client_tokens()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_second_hermes_token_needs_replace(fake_keychain: FakeKeychain) -> None:
     first = issue_token("hermes")
     with pytest.raises(ClientError) as raised:
@@ -61,7 +57,6 @@ def test_a_second_hermes_token_needs_replace(fake_keychain: FakeKeychain) -> Non
     assert mcp_token() == second
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_keychain_failure_reading_the_hermes_token_is_not_hidden(
     fake_keychain: FakeKeychain,
 ) -> None:

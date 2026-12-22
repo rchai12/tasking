@@ -67,6 +67,7 @@ def plan(settings: Settings, *, program: Path, zone: str) -> dict[str, object]:
             "DOCKET_TIME_ZONE": zone,
             "DOCKET_WORK_MINUTES": str(settings.work_minutes),
             "DOCKET_WEB_PORT": str(settings.web_port),
+            "DOCKET_MCP_PORT": str(settings.mcp_port),
             "DOCKET_DIGEST_TIME": settings.digest_time.strftime("%H:%M"),
         },
     }

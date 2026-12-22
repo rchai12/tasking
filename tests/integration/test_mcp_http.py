@@ -92,6 +92,14 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
+def answered(text: str) -> dict:
+    """The first JSON object of an SSE body, or of a plain JSON body."""
+    for line in text.splitlines():
+        if line.startswith("data:"):
+            return json.loads(line[len("data:") :].strip())
+    return json.loads(text)
+
+
 @pytest.fixture
 def listening(
     monkeypatch: pytest.MonkeyPatch, fake_keychain: FakeKeychain
@@ -118,7 +126,6 @@ def listening(
         thread.join(WAIT)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_guard_passes_an_authorized_request_to_the_mcp_app() -> None:
     inner, seen = recorder()
     guarded = mcp_http.guard(inner, token=TOKEN, port=GUARD_PORT)
@@ -126,7 +133,6 @@ def test_the_guard_passes_an_authorized_request_to_the_mcp_app() -> None:
     assert (answer["status"], seen) == (204, ["http"])
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(
     "authorization",
     [
@@ -165,7 +171,6 @@ def test_the_guard_refuses_a_missing_or_wrong_token(authorization: bytes | None)
     assert seen == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize(
     "host",
     [b"example.com", b"127.0.0.1:9999", b"127.0.0.1", b"localhost", b"docket.local:8768", b""],
@@ -182,7 +187,6 @@ def test_the_guard_refuses_another_host_before_it_looks_at_the_token(host: bytes
     assert seen == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("host", [b"127.0.0.1:8768", b"localhost:8768"])
 def test_the_guard_takes_either_name_of_this_machine(host: bytes) -> None:
     inner, seen = recorder()
@@ -191,7 +195,6 @@ def test_the_guard_takes_either_name_of_this_machine(host: bytes) -> None:
     assert (answer["status"], seen) == (204, ["http"])
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_guard_forwards_the_lifespan_scope_so_the_session_manager_starts() -> None:
     inner, seen = recorder()
     guarded = mcp_http.guard(inner, token=TOKEN, port=GUARD_PORT)
@@ -206,7 +209,6 @@ def test_the_guard_forwards_the_lifespan_scope_so_the_session_manager_starts() -
     assert seen == ["lifespan"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_refusal_never_carries_the_token() -> None:
     inner, _ = recorder()
     guarded = mcp_http.guard(inner, token=TOKEN, port=GUARD_PORT)
@@ -215,7 +217,6 @@ def test_a_refusal_never_carries_the_token() -> None:
     assert answer["body"] == b'{"error":"unauthorized"}'
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_listener_binds_only_this_machine_and_runs_the_lifespan() -> None:
     inner, _ = recorder()
     listener = mcp_http.make_listener(inner, 9123)
@@ -225,7 +226,6 @@ def test_the_listener_binds_only_this_machine_and_runs_the_lifespan() -> None:
     assert listener.started is False
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_hermes_lists_the_seven_tools_over_http(listening: tuple[int, str]) -> None:
     port, token = listening
 
@@ -242,7 +242,6 @@ def test_hermes_lists_the_seven_tools_over_http(listening: tuple[int, str]) -> N
     assert asyncio.run(asyncio.wait_for(run(), WAIT)) == TOOLS
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 @pytest.mark.parametrize("sent", [None, "synthetic-wrong-token-4a"], ids=["none", "wrong"])
 def test_the_real_listener_refuses_a_request_without_the_token(
     listening: tuple[int, str], sent: str | None
@@ -259,3 +258,27 @@ def test_the_real_listener_refuses_a_request_without_the_token(
     )
     assert (answer.status_code, answer.json()) == (401, {"error": "unauthorized"})
     assert answer.headers["www-authenticate"] == "Bearer"
+
+
+def test_a_call_carries_no_session_because_the_listener_is_stateless(
+    listening: tuple[int, str],
+) -> None:
+    """`tools/list` alone, with no `initialize` before it and no session id to carry.
+
+    Stateless is the only mode in which that works: the manager builds the transport with
+    `mcp_session_id=None` and a born-ready connection, so nothing is tracked between calls.
+    No `MCP-Protocol-Version` header is sent, because one outside the handshake set would
+    route the request past the stateless and stateful split altogether.
+    """
+    port, token = listening
+    answer = httpx2.post(
+        f"http://127.0.0.1:{port}{mcp_http.MCP_PATH}",
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json, text/event-stream",
+        },
+        timeout=WAIT,
+    )
+    assert (answer.status_code, "mcp-session-id" in answer.headers) == (200, False)
+    assert sorted(tool["name"] for tool in answered(answer.text)["result"]["tools"]) == TOOLS

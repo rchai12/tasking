@@ -74,7 +74,6 @@ def overdue_task(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_without_a_notifier_only_the_api_runs(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -94,7 +93,6 @@ def test_without_a_notifier_only_the_api_runs(
         assert opened.loop_status() is None
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 @pytest.mark.parametrize(
     ("setting", "digest"),
     [("09:15", True), ("17:00", False), (None, True)],

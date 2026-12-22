@@ -223,7 +223,6 @@ def test_each_key_check_asks_domain(
     assert (refuse(tmp_path / "docket.sqlite3"), asked) == (answer, [KEY])
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_derived_values_follow_domain() -> None:
     finished = subprocess.run(
         [sys.executable, "-I", "-c", CHILD, str(PACKAGE.parent)],

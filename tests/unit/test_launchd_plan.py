@@ -69,7 +69,6 @@ def test_the_logs_sit_in_their_own_folder_of_the_data_folder() -> None:
     assert launchd.log_paths(settings()) == (LOGS / "docket.out.log", LOGS / "docket.err.log")
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_the_plan_holds_the_program_the_settings_and_nothing_else() -> None:
     assert launchd.plan(settings(), program=PROGRAM, zone=ZONE) == {
         "Label": "local.docket",

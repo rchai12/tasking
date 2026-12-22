@@ -4,13 +4,17 @@ import signal
 import threading
 from collections.abc import Callable
 
-from docket import config, pruning, reminders, server, store
+import uvicorn
+
+from docket import clients, config, mcp_http, pruning, reminders, server, store
 from docket.config import Settings
 from docket.notifier import Notifier
 
 LOOP_THREAD = "docket-loop"
 PRUNE_THREAD = "docket-prune"
+MCP_THREAD = "docket-mcp"
 NO_NOTIFIER_LINE = "Reminders are not sent until Discord is connected."
+NO_MCP_LINE = "MCP is not served: run docket clients add hermes."
 
 
 def run_service(
@@ -18,6 +22,8 @@ def run_service(
 ) -> None:
     zone = config.home_zone(settings)
     app = server.build_app(settings)
+    token = clients.mcp_token()
+    mcp_app = None if token is None else mcp_http.build_mcp_app(settings, token)
     stop = threading.Event()
     previous = {
         signal.SIGTERM: signal.getsignal(signal.SIGTERM),
@@ -28,6 +34,8 @@ def run_service(
         stop.set()
 
     thread: threading.Thread | None = None
+    mcp_thread: threading.Thread | None = None
+    listener: uvicorn.Server | None = None
     prune_thread = threading.Thread(
         target=_prunes,
         args=(settings, zone, stop),
@@ -38,6 +46,13 @@ def run_service(
         signal.signal(signal.SIGINT, handle)
         prune_thread.start()
         say(f"Serving on http://127.0.0.1:{settings.web_port}")
+        if mcp_app is None:
+            say(NO_MCP_LINE)
+        else:
+            say(f"MCP on http://127.0.0.1:{settings.mcp_port}{mcp_http.MCP_PATH}")
+            listener = mcp_http.make_listener(mcp_app, settings.mcp_port)
+            mcp_thread = threading.Thread(target=listener.run, name=MCP_THREAD)
+            mcp_thread.start()
         if notifier is None:
             say(NO_NOTIFIER_LINE)
         else:
@@ -52,6 +67,10 @@ def run_service(
         stop.set()
         if thread is not None:
             thread.join()
+        if listener is not None:
+            listener.should_exit = True
+        if mcp_thread is not None:
+            mcp_thread.join()
         prune_thread.join()
         signal.signal(signal.SIGTERM, previous[signal.SIGTERM])
         signal.signal(signal.SIGINT, previous[signal.SIGINT])

@@ -151,7 +151,6 @@ def test_presentations_and_actor_mappings_share_the_domain_objects() -> None:
     )
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_token_issuance_stays_email_only() -> None:
     from docket.clients import CLIENTS
 

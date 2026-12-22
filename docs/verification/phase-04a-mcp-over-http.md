@@ -14,20 +14,20 @@ Stop with FAIL ("the baseline is not committed") if `git ls-files --error-unmatc
 
 ## 2. Gates
 
-Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 4a --guide` runs them and the searches, one line each. Given test count: 56.
+Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 4a --guide` runs them and the searches, one line each. Given test count: 57 (56 before the spec's Corrections section added the statelessness test).
 
 | # | Command | Must show |
 |---|---|---|
 | G1 | `.venv/bin/python -m pytest --no-cov -q --ignore=tests/unit/test_settings_mcp_port.py --ignore=tests/unit/test_clients_hermes.py --ignore=tests/integration/test_mcp_http.py --ignore=tests/integration/test_service_mcp.py --ignore=tests/e2e/test_cli_run_mcp.py` | at least 2172 passed, 0 failed, 0 xfailed (the markers are gone, so the 13 re-pinned tests pass again; a `*_more.py` file adds to the count) |
-| G2 | `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2228 passed, 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
-| G3 | `.venv/bin/python -m pytest tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py --no-cov -q` | `56 passed` |
+| G2 | `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2229 passed, 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
+| G3 | `.venv/bin/python -m pytest tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py --no-cov -q` | `57 passed` |
 | G4 | `.venv/bin/python -m coverage report --include=src/docket/mcp_http.py,src/docket/service.py,src/docket/clients.py,src/docket/config.py,src/docket/domain.py,src/docket/launchd.py --fail-under=100`, right after `check.py` | exit 0, `TOTAL` at `100%` |
 | G5 | `.venv/bin/python docs/verification/probe-04a.py` | every line ends in `ok`; last line `FAILURES 0` |
 | G6 | `grep -c "^## Phase 4a: " docs/progress.md` | `1` |
 | G7 | `.venv/bin/python scripts/check_reports.py --phase 4a` | `Reports OK.` |
 | G8 | `.venv/bin/python -m pip list --format=freeze \| wc -l` | the same count as before this phase (`52` when Phase 5g measured it); a higher count means a package was added, which is a finding |
 | G9 | `git diff HEAD --stat -- docs/verification/probe-04a.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/mcp_cases.py tests/notifier_cases.py docs/reviews AGENTS.md pyproject.toml scripts/check.py src/docket/mcp_server/server.py src/docket/server.py src/docket/web.py src/docket/reminders.py src/docket/pruning.py src/docket/store.py src/docket/schema.py src/docket/views.py src/docket/problems.py` | no output |
-| G10 | `git diff HEAD --numstat -- tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py` | `0	4`, `0	5`, `0	9`, `0	6`, `0	4` for those files (the markers, nothing else) |
+| G10 | `git diff HEAD --numstat -- tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py` | `0	4`, `0	5`, `32	9`, `0	6`, `0	4` for those files (the markers, plus the 32 lines the spec's Corrections section added to `test_mcp_http.py`) |
 | G11 | `git diff HEAD --numstat -- tests/unit/test_clients.py tests/unit/test_launchd_plan.py tests/integration/test_closed_lists.py tests/integration/test_domain_schema.py tests/integration/test_service.py tests/integration/test_service_prune.py tests/integration/test_web_identity.py tests/e2e/test_cli_clients.py tests/e2e/test_cli_install.py tests/e2e/test_cli_run.py` | `0	1` for each of the ten re-pinned files, except `0	2	tests/integration/test_service.py` |
 | G12 | `git status --short` | only the Scope paths |
 
@@ -49,7 +49,7 @@ A different failure from the "Broken" column is a note, not a finding; a pass is
 | S2 | `mcp_http.py`, the token check | compare with `==` on the decoded header instead of `hmac.compare_digest` on bytes | `tests/integration/test_mcp_http.py::test_the_guard_refuses_a_missing_or_wrong_token[not-ascii]` | 401 | a `UnicodeDecodeError` or `TypeError` instead of 401 |
 | S3 | `mcp_http.py`, the host check | allow any host (drop the check) | `tests/integration/test_mcp_http.py::test_the_guard_refuses_another_host_before_it_looks_at_the_token[elsewhere]` | 400 `wrong_host` | `assert 204 == 400` |
 | S4 | `mcp_http.py`, the 401 | leave out the `WWW-Authenticate` header | `tests/integration/test_mcp_http.py::test_the_guard_refuses_a_missing_or_wrong_token[absent]` | the header is `Bearer` | `KeyError: 'www-authenticate'` |
-| S5 | `mcp_http.py`, `build_mcp_app` | pass `stateless_http=False` | `tests/integration/test_mcp_http.py::test_hermes_lists_the_seven_tools_over_http` | the seven tool names | a timeout or a session error instead of the list |
+| S5 | `mcp_http.py`, `build_mcp_app` | pass `stateless_http=False` | `tests/integration/test_mcp_http.py::test_a_call_carries_no_session_because_the_listener_is_stateless` | `(200, False)` | `assert (200, True) == (200, False)`: a stateful listener mints a session for a request that carries none and answers with an `Mcp-Session-Id`. If it instead refuses the un-initialized opening request, the status differs too (for example `assert (400, False) == (200, False)`); either way the row fails |
 | S6 | `mcp_http.py`, `make_listener` | configure `lifespan="off"` | `tests/integration/test_mcp_http.py::test_the_listener_binds_only_this_machine_and_runs_the_lifespan` | `lifespan == "on"` | `assert 'off' == 'on'` |
 | S7 | `service.py`, the MCP line | say `NO_MCP_LINE` even when a token exists | `tests/integration/test_service_mcp.py::test_with_a_hermes_token_the_listener_runs_beside_the_api` | the `MCP on ...` line | `assert [...'MCP is not served...'] == [...'MCP on http://127.0.0.1:8768/mcp'...]` |
 | S8 | `service.py`, the way out | never set the listener's `should_exit` | `tests/integration/test_service_mcp.py::test_the_listener_is_stopped_and_joined_when_the_server_returns` | the listener stopped | the test hangs on the join, or `assert [False] == [True]` |

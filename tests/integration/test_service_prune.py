@@ -85,7 +85,6 @@ def old_task(tmp_path: Path) -> str:
         return task.id
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_the_prune_job_runs_without_a_notifier(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

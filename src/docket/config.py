@@ -12,6 +12,7 @@ TIME_ZONE_UNSET_MESSAGE = "DOCKET_TIME_ZONE is not set"
 WORK_MINUTES_MESSAGE = "DOCKET_WORK_MINUTES must be 5 to 720"
 WEB_PORT_MESSAGE = "DOCKET_WEB_PORT must be 1024 to 65535"
 DIGEST_TIME_MESSAGE = "DOCKET_DIGEST_TIME must be HH:MM"
+MCP_PORT_MESSAGE = "DOCKET_MCP_PORT must be 1024 to 65535"
 SETTINGS_MESSAGE = "Invalid docket settings."
 
 _FIELD_MESSAGES = (
@@ -20,6 +21,7 @@ _FIELD_MESSAGES = (
     ("work_minutes", WORK_MINUTES_MESSAGE),
     ("web_port", WEB_PORT_MESSAGE),
     ("digest_time", DIGEST_TIME_MESSAGE),
+    ("mcp_port", MCP_PORT_MESSAGE),
 )
 
 
@@ -38,6 +40,7 @@ class Settings(BaseSettings):
     time_zone: str | None = None
     work_minutes: int = Field(default=60, ge=domain.WORK_MINUTES_MIN, le=domain.WORK_MINUTES_MAX)
     web_port: int = Field(default=8767, ge=1024, le=65535)
+    mcp_port: int = Field(default=8768, ge=1024, le=65535)
     digest_time: time = time(7)
 
     @field_validator("digest_time", mode="before")

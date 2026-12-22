@@ -73,7 +73,7 @@ Already committed with this spec; never change them, except the markers of requi
 |---|---|
 | `tests/unit/test_settings_mcp_port.py` | New: `DOCKET_MCP_PORT` (4 functions, 15 tests) |
 | `tests/unit/test_clients_hermes.py` | New: the Hermes token and the two token readers (5 functions, 5 tests) |
-| `tests/integration/test_mcp_http.py` | New: the guard as plain ASGI, and the real listener on a free port (9 functions, 25 tests) |
+| `tests/integration/test_mcp_http.py` | New: the guard as plain ASGI, and the real listener on a free port (10 functions, 26 tests, the last added by the correction below) |
 | `tests/integration/test_service_mcp.py` | New: `run_service` with the listener doubled (6 functions, 7 tests) |
 | `tests/e2e/test_cli_run_mcp.py` | New: `docket run`'s lines and the port setting (4 functions, 4 tests) |
 | `docs/verification/probe-04a.py` | The verifier's probe |
@@ -104,7 +104,7 @@ The given tests check that:
 - `run_service` says the MCP line or `NO_MCP_LINE`, builds the app on the main thread before any line, runs the listener in a `docket-mcp` thread beside the API, stops and joins it when the server returns or raises, and builds nothing when the service cannot start;
 - `docket run` prints the three lines, takes the port from the setting and refuses a bad one.
 
-Given test count: **56** new (the five files above). Before you start they cannot be collected; that is why the Start command ignores them.
+Given test count: **57** new (the five files above; 56 before the correction below). Before you start they cannot be collected; that is why the Start command ignores them.
 
 ## Tests to write
 
@@ -161,15 +161,15 @@ None are required: the given tests and the probe cover requirements 1 to 10 and 
 | Command | Must show |
 |---|---|
 | the Start command above (before you start) | `2159 passed, 13 xfailed` |
-| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2228 passed, 0 failed, 0 skipped, 0 xfailed |
-| `.venv/bin/python -m pytest tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py --no-cov -q` | `56 passed` |
+| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2229 passed, 0 failed, 0 skipped, 0 xfailed |
+| `.venv/bin/python -m pytest tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py --no-cov -q` | `57 passed` |
 | `.venv/bin/python -m coverage report --include=src/docket/mcp_http.py,src/docket/service.py,src/docket/clients.py,src/docket/config.py,src/docket/domain.py,src/docket/launchd.py --fail-under=100`, right after `check.py` | exit 0, `TOTAL` at `100%` |
 | `.venv/bin/python docs/verification/probe-04a.py` | last line `FAILURES 0` |
 | `grep -c "^## Phase 4a: " docs/progress.md` | `1` |
 | `.venv/bin/python scripts/check_reports.py --phase 4a` | `Reports OK.` |
 | `.venv/bin/python -m pip list --format=freeze \| wc -l` | the same count as before this phase (`52` when Phase 5g measured it): no package is added. `\|` is a `|` in the command |
 | `git diff HEAD --stat -- docs/verification/probe-04a.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/mcp_cases.py tests/notifier_cases.py docs/reviews AGENTS.md pyproject.toml scripts/check.py src/docket/mcp_server/server.py src/docket/server.py src/docket/web.py src/docket/reminders.py src/docket/pruning.py src/docket/store.py src/docket/schema.py src/docket/views.py src/docket/problems.py` | no output |
-| `git diff HEAD --numstat -- tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py` | `0	4`, `0	5`, `0	9`, `0	6` and `0	4` for those files, in that order (the markers, nothing else) |
+| `git diff HEAD --numstat -- tests/unit/test_settings_mcp_port.py tests/unit/test_clients_hermes.py tests/integration/test_mcp_http.py tests/integration/test_service_mcp.py tests/e2e/test_cli_run_mcp.py` | `0	4`, `0	5`, `32	9`, `0	6` and `0	4` for those files, in that order (the markers, plus the correction's 32 added lines in `test_mcp_http.py`) |
 | `git diff HEAD --numstat -- tests/unit/test_clients.py tests/unit/test_launchd_plan.py tests/integration/test_closed_lists.py tests/integration/test_domain_schema.py tests/integration/test_service.py tests/integration/test_service_prune.py tests/integration/test_web_identity.py tests/e2e/test_cli_clients.py tests/e2e/test_cli_install.py tests/e2e/test_cli_run.py` | `0	1` for each of the ten, except `0	2	tests/integration/test_service.py` |
 | `git status --short` | only the Scope paths |
 
@@ -189,3 +189,15 @@ git grep --untracked -n -E 'daemon|excepthook|\.join\([^)]' -- src/docket/servic
 git grep --untracked -n -E '^[[:space:]]+(from|import) docket' -- src/docket/mcp_http.py src/docket/service.py
 git grep --untracked -n -E 'stateless_http=False|session_idle_timeout|max_sessions|event_store' -- src
 ```
+
+## Corrections
+
+**2026-12-22, after the phase passed** (review `docs/reviews/phase-04a-mcp-over-http.md`: PASS, 0 findings, 2228 tests). Spot check S5 of the verification guide — mutating `stateless_http=True` to `False` in `build_mcp_app` — failed no test, so neither requirement 5's `stateless_http=True` nor the owner's decision 7 was pinned by anything: every other test either drives the guard directly or goes through an SDK client that negotiates a session happily in either mode.
+
+One test was added to the given file `tests/integration/test_mcp_http.py`:
+
+- `test_a_call_carries_no_session_because_the_listener_is_stateless` sends one authenticated `tools/list` POST to the real listener with **no** `initialize` before it, **no** session id and **no** `MCP-Protocol-Version` header, and requires `(200, False)` for `(status, "mcp-session-id" in headers)` plus the seven tool names in the result.
+- It discriminates because the manager builds the stateless transport with `mcp_session_id=None` and a born-ready connection, which needs no `initialize` (`mcp/server/streamable_http_manager.py:206-243`), while the stateful path mints a session id for a request that carries none (`:289-300`, `:312-313`). The header must be absent, because an `MCP-Protocol-Version` outside the handshake set routes the request past that split altogether (`:192-198`).
+- It carries **no** `xfail` marker: the code it pins already exists, so the marker counts in requirement 11 (28 new, 11 re-pinned, 39 in all) are unchanged.
+
+The counts above are updated with it: `test_mcp_http.py` holds 10 functions and 26 tests, the given test count is 57, the full run is at least 2229, and `git diff HEAD --numstat` for that file shows `32	9` (32 lines added here, the 9 marker lines the coder deleted). No file under `src/` changed. The guide's S5 row now names this test and states its real failure.

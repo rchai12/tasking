@@ -64,7 +64,6 @@ def test_install_says_what_it_did(ready: Path, tmp_path: Path) -> None:
     assert agent(tmp_path).is_file()
 
 
-@pytest.mark.xfail(reason="Phase 4a given test: remove this marker", strict=True)
 def test_install_writes_the_settings_this_command_ran_with(
     ready: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

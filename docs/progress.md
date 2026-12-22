@@ -418,3 +418,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - None
+
+## Phase 4a: MCP over local HTTP (2026-12-22)
+- Tests: 2172 -> 2229 (given 57)
+- New public names: docket.config: MCP_PORT_MESSAGE, Settings.mcp_port; docket.domain: HERMES_CLIENT, MCP_CLIENTS; docket.clients: mcp_token; docket.mcp_http: MCP_PATH, guard, build_mcp_app, make_listener; docket.service: MCP_THREAD, NO_MCP_LINE
+- Changed files: 23
+- Deviations:
+  - None
+- Follow-ups:
+  - None
