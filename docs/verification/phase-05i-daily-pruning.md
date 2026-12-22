@@ -14,11 +14,11 @@ Stop with FAIL ("the baseline is not committed") if `git ls-files --error-unmatc
 
 ## 2. Gates
 
-Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 5i --guide` runs them and the searches, one line each. Given test count: 49 new test functions (57 cases), plus 14 re-pinned (18 cases). Every count below is a floor: the architect had no shell and did not measure them.
+Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 5i --guide` runs them and the searches, one line each. Given test count: 49 new test functions (57 cases), plus 15 re-pinned (19 cases), 14 of them behind markers and the foreign-key observation corrected in place without one (see the spec's Corrections). Every count below is a floor: the architect had no shell and did not measure them.
 
 | # | Command | Must show |
 |---|---|---|
-| G1 | `.venv/bin/python -m pytest --no-cov -q --ignore=tests/unit/test_pruning.py --ignore=tests/integration/test_prune_store.py --ignore=tests/integration/test_pruning_run.py --ignore=tests/integration/test_service_prune.py --ignore=tests/e2e/test_cli_prune.py` | at least 2074 passed, 0 failed, 0 xfailed (before the phase this showed 2056 passed and 18 xfailed; the coder's `*_more.py` tests add to the count) |
+| G1 | `.venv/bin/python -m pytest --no-cov -q --ignore=tests/unit/test_pruning.py --ignore=tests/integration/test_prune_store.py --ignore=tests/integration/test_pruning_run.py --ignore=tests/integration/test_service_prune.py --ignore=tests/e2e/test_cli_prune.py` | at least 2074 passed, 0 failed, 0 xfailed (the coder's first baseline run showed 2056 passed and 18 xfailed; with the corrected given files a fresh baseline also shows 1 failed, the unmarked foreign-key observation of the spec's Corrections, which passes only once migration 8 exists; the coder's `*_more.py` tests add to the count) |
 | G2 | `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2131 passed, 0 failed, 0 skipped, 0 xfailed |
 | G3 | `.venv/bin/python -m pytest tests/unit/test_pruning.py tests/integration/test_prune_store.py tests/integration/test_pruning_run.py tests/integration/test_service_prune.py tests/e2e/test_cli_prune.py --no-cov -q` | at least `57 passed`, 0 failed |
 | G4 | `.venv/bin/python -m coverage report --include=src/docket/pruning.py,src/docket/_store_prunes.py,src/docket/store.py,src/docket/schema.py,src/docket/domain.py,src/docket/_store_tasks.py,src/docket/_store_keys.py,src/docket/_store_links.py,src/docket/service.py,src/docket/cli.py --fail-under=100`, right after `check.py` | exit 0, `TOTAL` at `100%` |
@@ -26,8 +26,9 @@ Run each from the repository root, in this order: `.venv/bin/python scripts/acce
 | G6 | `grep -c "^## Phase 5i: " docs/progress.md` | `1` |
 | G7 | `.venv/bin/python scripts/check_reports.py --phase 5i` | `Reports OK.` |
 | G8 | `git diff HEAD --stat -- docs/verification/probe-05i.py tests/notifier_cases.py tests/loop_cases.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/startup_cases.py tests/reference_cases.py docs/reviews AGENTS.md pyproject.toml scripts/check.py scripts/tooling_modules.txt src/docket/reminders.py src/docket/problems.py src/docket/core.py src/docket/server.py src/docket/web.py src/docket/config.py src/docket/_store_migrate.py src/docket/_store_loop.py` | no output |
-| G9 | `git diff HEAD --numstat -- tests/unit/test_pruning.py tests/integration/test_prune_store.py tests/integration/test_pruning_run.py tests/integration/test_service_prune.py tests/e2e/test_cli_prune.py` | `0	7`, `0	17`, `0	11`, `0	6` and `0	8` for those five paths (the markers, nothing else) |
-| G10 | `git diff HEAD --numstat -- tests/integration/test_store.py tests/integration/test_store_links.py tests/integration/test_store_migrate.py tests/integration/test_store_coordination.py tests/integration/test_store_safety_coverage.py tests/integration/test_server.py tests/integration/test_reminder_storage_edges.py tests/integration/test_audit_link_key_contracts.py tests/integration/test_reference_migration.py tests/integration/test_reference_coverage.py tests/integration/test_service.py` | `0	2`, `0	2`, `0	2`, `0	1`, `0	1`, `0	1`, `0	1`, `0	1`, `0	1`, `0	1` and `0	1` for those eleven paths (the markers, nothing else) |
+| G9 | `git grep -n "reason=MARK" -- tests` | no output: all 63 markers are gone (`git grep` exits 1 with no match, which is the pass here). Do not grep the reason text: the `MARK` and `MARK_5I` constants keep it on purpose |
+| G9b | `git diff HEAD --numstat -- tests/unit/test_pruning.py tests/integration/test_prune_store.py tests/integration/test_pruning_run.py tests/integration/test_service_prune.py tests/e2e/test_cli_prune.py` | `0	7`, `0	17`, `0	11`, `0	6` and `0	8` for those five paths: pure deletions, since each marker is its own line |
+| G10 | `git diff HEAD -- tests/integration/test_store.py tests/integration/test_store_links.py tests/integration/test_store_migrate.py tests/integration/test_store_coordination.py tests/integration/test_store_safety_coverage.py tests/integration/test_server.py tests/integration/test_reminder_storage_edges.py tests/integration/test_audit_link_key_contracts.py tests/integration/test_reference_migration.py tests/integration/test_reference_coverage.py tests/integration/test_service.py` | read the diff: exactly 13 removed `@pytest.mark.xfail(reason=MARK_5I, strict=True)` lines, plus the 14th marker as the one changed line `pytest.param(3, marks=...)` → `pytest.param(3)` in `test_store_safety_coverage.py` (git reports a changed line as `1 1`, which is correct here and **not** a finding). No added line, no other removed line, every `MARK_5I` constant still present. A numstat count is not the gate |
 | G11 | `git status --short` | only the Scope paths |
 | G12 | `.venv/bin/python -m pip list --format=freeze \| wc -l` | `52` (no package is added) |
 | G13 | `.venv/bin/python -c "import docket.schema as s; print(len(s.MIGRATIONS), s.SCHEMA_VERSION)"` | `8 8` |
@@ -66,6 +67,7 @@ A different failure from the "Broken" column is a note, not a finding; a pass is
 | S16 | `service.py`, `_prunes` | let the store error out of the thread | `tests/integration/test_service_prune.py::test_a_prune_job_that_cannot_start_leaves_the_api_serving_and_says_nothing` | a dead job is silent | `assert ([True], [<class 'docket.store.StoreError'>]) == ([True], [])` |
 | S17 | `views.py`, `prune_lines` | always write `links` and `retry keys` | `tests/unit/test_pruning.py::test_the_summary_line_counts_what_went[one-each]` | `1 link and 1 retry key` | `assert ['Pruned 1 links and 1 retry keys.'] == ['Pruned 1 link and 1 retry key.']` |
 | S18 | `cli.py`, `prune` | print only the first line of `prune_lines` | `tests/e2e/test_cli_prune.py::test_prune_names_a_task_it_had_to_skip_and_prunes_the_rest` | the skipped line is printed too | the stdout ends after `retry key.` |
+| S19 | `pruning.py`, `prune` | record the run under `now.date()` (the UTC day) instead of `home_day(now, zone)` | `tests/integration/test_pruning_run.py::test_the_run_is_recorded_with_the_home_day_and_the_counts` | the home day owns the run | `assert PruneResult(day=date(2026, 12, 22), ...) == PruneResult(day=date(2026, 12, 21), ...)` |
 
 ## 4. Probe
 
@@ -106,6 +108,8 @@ These are correct even though the spec does not spell them out:
 - Keeping `Pruned` and `PruneRun` next to the other store records in any position in the file, and `prune_lines` rendering with a format string, a match statement or an if-chain.
 - The prune thread started before or after the loop thread, and `_prunes` sharing a private helper with `_loop`, as long as both still open their own store in their own thread and drop their own exceptions.
 - Private helpers inside the Scope modules, and extra behaviour tests in `*_more.py` files.
+- A `1 1` numstat for `tests/integration/test_store_safety_coverage.py`: its marker lives inside `pytest.param(3, marks=...)`, so removing it changes a line rather than deleting one. The spec's Corrections require exactly that, so it is neither a finding nor a deviation, even if the coder's progress entry still lists it as one (record it under `Approved deviations`).
+- The coder's progress entry having been updated in place after the stop, with no `Stopped:` line left: that is the corrected run, not a missing report. Only a `Stopped:` line that is still there means a stopped coder.
 
 ## 7. Verdict
 
