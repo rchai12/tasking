@@ -3,6 +3,11 @@
 reads them over MCP with `list_sends` and `get_status`; no answer carries the stored retry key;
 nothing is ever marked sent or claimed; and without a Hermes token the loop still queues.
 
+The child creates the overdue task through its own store **before** it starts the service, as
+probe-05g.py does, so the loop's first pass already has something to queue. A task created from
+outside, after the web port opens, would be missed by that first pass and wait a whole
+`reminders.LOOP_SECONDS` for the next one.
+
 It uses temporary folders, an in-memory keychain in each child and 127.0.0.1 only; no real
 Keychain, Hermes, Discord or data. Run from the repository root:
 .venv/bin/python docs/verification/probe-04b.py
@@ -34,20 +39,13 @@ NOTICES = (
     "This is now due.",
     "This is late.",
 )
-BODY = {
-    "source": "email",
-    "title": TITLE,
-    "deadline": {"date": "2026-12-01", "time": "09:00", "time_zone": "UTC"},
-    "provider": "gmail",
-    "message_id": "probe/4b",
-    "link": "https://mail.example/probe/4b",
-}
-
 # Runs in its own process under one source tree. An in-memory keychain replaces the real one
 # before any docket import; the tokens are the first line out. In "hermes" mode a Hermes token
-# is issued as well, so the MCP listener starts; in "email" mode it is not.
+# is issued as well, so the MCP listener starts; in "email" mode it is not. The task is 60 hours
+# overdue, so it is past its last late reminder by today's midnight slot whatever the hour.
 CHILD = r"""
 import json, sys
+from datetime import timedelta
 sys.path[:0] = [sys.argv[1]]
 import keyring.core
 from keyring.backend import KeyringBackend
@@ -69,6 +67,13 @@ tokens = {"email": issue_token("email")}
 if sys.argv[2] == "hermes":
     tokens["hermes"] = issue_token("hermes")
 print(json.dumps(tokens), flush=True)
+from docket import clock, core
+from docket.config import get_settings
+from docket.deadlines import Deadline
+from docket.store import open_store
+with open_store(get_settings()) as store:
+    core.create_task(store, title="Synthetic probe overdue", source="owner",
+                     deadline=Deadline(clock.now() - timedelta(hours=60), "UTC", True))
 from docket.cli import app
 app(["run"], prog_name="docket")
 """
@@ -183,15 +188,6 @@ class Child:
             raise AssertionError(f"{name} carried no structured content: {json.dumps(result)[:160]}")
         return text, structured
 
-    def post_task(self, token: str, key: str) -> tuple:
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Idempotency-Key": key,
-            "Content-Type": "application/json",
-        }
-        status, _, text = self.ask(self.web, "/tasks", BODY, headers)
-        return status, json.loads(text)
-
     def rows(self, sql: str) -> list:
         with sqlite3.connect(self.database) as db:
             return db.execute(sql).fetchall()
@@ -241,10 +237,6 @@ def with_hermes(root: Path) -> None:
     child = Child(root, "hermes")
     child.serving(child.web)
     child.serving(child.mcp)
-
-    made = child.post_task(child.tokens["email"], "probe:1")
-    if made[0] != 201:
-        raise AssertionError(f"the intake answered {made}, not 201")
 
     (post_key, post_claim, post_sent), (digest_key, digest_claim, digest_sent) = child.queued()
     if (post_claim, post_sent, digest_claim, digest_sent) != (None, None, None, None):
@@ -306,9 +298,6 @@ def without_hermes(root: Path) -> None:
     child.serving(child.web)
     if not closed(child.mcp):
         child.fail(f"listened on the MCP port {child.mcp} with no Hermes token")
-    made = child.post_task(child.tokens["email"], "probe:1")
-    if made[0] != 201:
-        raise AssertionError(f"the intake answered {made}, not 201")
     child.queued()
     code, lines, err = child.stop(signal.SIGINT)
     stopped_cleanly(signal.SIGINT, code, err)

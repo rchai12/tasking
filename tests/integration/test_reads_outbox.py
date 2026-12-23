@@ -59,12 +59,10 @@ def queue_digest(
     return digest
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_empty_queue_reads_as_no_sends(store: Store) -> None:
     assert reads.queued_sends(store, zone=ZONE) == ()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_post_carries_its_title_and_notice_text(store: Store) -> None:
     task_id = make_task(store, "Synthetic queued notice")
     queue_post(store, task_id, key="k1", missed=0, at_time=ago(30))
@@ -81,7 +79,6 @@ def test_a_queued_post_carries_its_title_and_notice_text(store: Store) -> None:
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_coalesced_post_carries_the_missed_line(store: Store) -> None:
     task_id = make_task(store, "Synthetic coalesced notice")
     queue_post(store, task_id, key="k1", missed=2, at_time=ago(30))
@@ -89,7 +86,6 @@ def test_a_coalesced_post_carries_the_missed_line(store: Store) -> None:
     assert [(send.id, send.text) for send in found] == [("p1", MISSED_TEXT)]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_digest_carries_its_day_heading_and_lines(store: Store) -> None:
     task_id = make_task(store, "Synthetic digest task")
     queue_digest(store, (task_id,), day=NOW.date(), key="k1", at_time=ago(40))
@@ -109,7 +105,6 @@ def test_a_queued_digest_carries_its_day_heading_and_lines(store: Store) -> None
     assert send.lines[0].text.startswith("Was due ")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_digest_leaves_out_a_task_that_ended(store: Store) -> None:
     first = make_task(store, "Synthetic still open")
     second = make_task(store, "Synthetic finished")
@@ -120,7 +115,6 @@ def test_a_digest_leaves_out_a_task_that_ended(store: Store) -> None:
     assert send.heading == "Still open past their deadlines: 1 task."
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_sends_come_back_oldest_first(store: Store) -> None:
     task_id = make_task(store, "Synthetic mixed queue")
     queue_post(store, task_id, key="k1", missed=0, at_time=ago(10))
@@ -129,7 +123,23 @@ def test_sends_come_back_oldest_first(store: Store) -> None:
     assert [(send.kind, send.id) for send in found] == [(reads.DIGEST, "d1"), (reads.POST, "p1")]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
+def test_sends_sort_by_time_then_kind_then_number(store: Store) -> None:
+    """The newer post has the lower number, so a number-first sort would answer wrongly."""
+    first = make_task(store, "Synthetic newer notice")
+    second = make_task(store, "Synthetic older notice")
+    queue_post(store, first, key="k1", missed=0, at_time=ago(10))
+    queue_post(store, second, key="k2", missed=0, at_time=ago(50))
+    queue_digest(store, (first,), day=NOW.date(), key="k3", at_time=ago(30))
+    queue_digest(store, (second,), day=NOW.date() - timedelta(days=1), key="k4", at_time=ago(10))
+    found = reads.queued_sends(store, zone=ZONE)
+    assert [(send.kind, send.id, send.queued_at) for send in found] == [
+        (reads.POST, "p2", ago(50)),
+        (reads.DIGEST, "d1", ago(30)),
+        (reads.DIGEST, "d2", ago(10)),
+        (reads.POST, "p1", ago(10)),
+    ]
+
+
 def test_the_status_record_before_any_pass_has_no_loop_row(store: Store) -> None:
     assert reads.status_record(store) == reads.StatusRecord(
         loop=None,
@@ -138,7 +148,6 @@ def test_the_status_record_before_any_pass_has_no_loop_row(store: Store) -> None
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_status_record_holds_the_row_the_counts_and_the_problems(store: Store) -> None:
     task_id = make_task(store, "Synthetic waiting notice")
     queue_post(store, task_id, key="k1", missed=0, at_time=ago(30))

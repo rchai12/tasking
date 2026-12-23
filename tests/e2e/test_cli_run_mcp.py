@@ -34,7 +34,6 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_run_says_where_mcp_is_served(fake_keychain: FakeKeychain, ran: list) -> None:
     issue_token("email")
     issue_token("hermes")
@@ -44,7 +43,6 @@ def test_run_says_where_mcp_is_served(fake_keychain: FakeKeychain, ran: list) ->
     assert [(call["host"], call["port"]) for call in ran] == [("127.0.0.1", 8767)]
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_run_says_mcp_is_not_served_without_a_hermes_token(
     fake_keychain: FakeKeychain, ran: list
 ) -> None:
@@ -54,7 +52,6 @@ def test_run_says_mcp_is_not_served_without_a_hermes_token(
     assert result.stdout.splitlines() == [SERVING, NO_MCP, WAITING]
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_run_takes_the_mcp_port_from_the_setting(
     fake_keychain: FakeKeychain, ran: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:

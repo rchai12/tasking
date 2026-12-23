@@ -330,7 +330,6 @@ def test_the_stale_bound_is_five_minutes() -> None:
                 "Reminders: ok, 3 queued",
                 "Digest: ok, queued",
             ],
-            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
         pytest.param(
             (0, False, 0, 0, ()),
@@ -340,7 +339,6 @@ def test_the_stale_bound_is_five_minutes() -> None:
                 "Reminders: ok, 0 queued",
                 "Digest: ok",
             ],
-            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
         pytest.param(
             (1, False, 1, 4, ("t2", "t5")),
@@ -351,7 +349,6 @@ def test_the_stale_bound_is_five_minutes() -> None:
                 "Digest: failing for 4 passes",
                 "Skipped tasks: t2, t5",
             ],
-            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
         pytest.param(
             (0, False, 0, 0, ()),
@@ -361,7 +358,6 @@ def test_the_stale_bound_is_five_minutes() -> None:
                 "Reminders: ok, 0 queued",
                 "Digest: ok",
             ],
-            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
         pytest.param(
             (0, False, 2, 0, ()),
@@ -371,7 +367,6 @@ def test_the_stale_bound_is_five_minutes() -> None:
                 "Reminders: failing for 2 passes, 0 queued",
                 "Digest: ok",
             ],
-            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
     ],
     ids=["none", "all-ok", "no-digest", "failing", "five-minutes", "stale"],

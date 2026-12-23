@@ -427,3 +427,14 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - None
+
+## Phase 4b: The queue-only loop and the outbox read tools (2026-12-23)
+- Tests: 2229 -> 2262 (given 33)
+- New public names: docket.store: Store.queued_posts, Store.queued_digests; docket._store_posts: select_queued; docket._store_digests: select_queued; docket.reads: POST, DIGEST, DigestEntry, QueuedSend, queued_sends, StatusRecord, status_record; docket.mcp_server.server: LIST_SENDS, GET_STATUS, DigestLineResult, SendResult, SendListResult, LoopResult, QueueResult, ProblemResult, StatusResult
+- Changed files: 22
+- Deviations:
+  - reminders._send_due keeps one shared loop body for both notifier branches, so the StoreError and queue-post paths stay covered by the existing notifier-given tests rather than duplicating them for notifier=None.
+  - reminders.send_digest's queue-only branch does not special-case an already-sent digest: mark_digest_sent is a no-op on a sent row, so the branch was dropped to keep 100% coverage without an extra test.
+  - service.run_service now creates the docket-loop Thread object unconditionally before the try block (matching prune_thread's pattern) and joins it unconditionally in finally, removing the now-dead thread-is-None branch.
+- Follow-ups:
+  - None

@@ -1,7 +1,7 @@
 """What the reminder engine hands to whatever delivers a reminder or the daily digest.
 
-Stage 4 implements `Notifier` with the shared Discord service's client; until then only the
-tests' fake does. A notice carries a retry key, a task id, the task's plain-text title and fixed
+The app has no outbound path to a chat service: the loop queues posts and digests for Hermes
+to claim over MCP. A notice carries a retry key, a task id, the task's plain-text title and fixed
 text; a digest carries a retry key, fixed heading text and one line per task, each with the
 task's id, plain-text title and fixed text: nothing else leaves the app.
 """

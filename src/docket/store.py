@@ -825,6 +825,14 @@ class Store:
             skipped=tuple(skipped),
         )
 
+    def queued_posts(self) -> list[Post]:
+        rows = _store_posts.select_queued(self._connection)
+        return [self._post_from(row) for row in rows]
+
+    def queued_digests(self) -> list[DailyDigest]:
+        rows = _store_digests.select_queued(self._connection)
+        return [self._digest_from(row) for row in rows]
+
     def queued_sends(self) -> QueuedSends:
         posts = _store_posts.select_unsent(self._connection)
         digests = _store_digests.select_unsent(self._connection)

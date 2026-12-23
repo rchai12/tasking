@@ -57,7 +57,6 @@ def test_status_before_any_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
     ids=["running", "stale"],
 )
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_status_prints_the_stored_row(
     monkeypatch: pytest.MonkeyPatch, now: str, first: str, problems: tuple[str, ...]
 ) -> None:

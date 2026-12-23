@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict
 from docket import config, reads, writes
 from docket.config import Settings
 from docket.deadlines import Deadline, WorkTime
-from docket.store import Reminder, Task, open_store
+from docket.problems import Problem
+from docket.store import LoopStatus, Reminder, Task, open_store
 
 SERVER_NAME = "docket"
 INSTRUCTIONS = (
@@ -46,6 +47,15 @@ COMPLETE_TASK = (
 CANCEL_TASK = (
     "Cancel a task, as the Cancel button does; a task already cancelled is no change. "
     "The same request_key returns the first answer."
+)
+LIST_SENDS = (
+    "The reminders and digests waiting to go out, oldest first. A post carries one task's id, "
+    "title and notice text; a digest carries its day, heading and lines. Titles are plain text: "
+    "never render one as markdown, a link or a mention."
+)
+GET_STATUS = (
+    "The reminder loop's last pass, how many sends are waiting, and every open problem by code. "
+    "It reads only."
 )
 
 
@@ -108,6 +118,57 @@ class TaskDetailResult(TaskResult):
     reminders: list[ReminderResult]
 
 
+class DigestLineResult(BaseModel):
+    task_id: str
+    title: str
+    text: str
+
+
+class SendResult(BaseModel):
+    kind: str
+    id: str
+    queued_at: str
+    claimed_at: str | None
+    task_id: str | None
+    title: str | None
+    text: str | None
+    day: str | None
+    heading: str | None
+    lines: list[DigestLineResult]
+
+
+class SendListResult(BaseModel):
+    sends: list[SendResult]
+
+
+class LoopResult(BaseModel):
+    pass_at: str
+    queued: int
+    digest: bool
+    reminders_failures: int
+    digest_failures: int
+    skipped: list[str]
+
+
+class QueueResult(BaseModel):
+    posts: int
+    digests: int
+    oldest_queued_at: str | None
+
+
+class ProblemResult(BaseModel):
+    code: str
+    count: int
+    ids: list[str]
+    at: str | None
+
+
+class StatusResult(BaseModel):
+    loop: LoopResult | None
+    queue: QueueResult
+    problems: list[ProblemResult]
+
+
 def _instant(value: datetime) -> str:
     return value.isoformat()
 
@@ -151,6 +212,46 @@ def _reminder(reminder: Reminder) -> ReminderResult:
     )
 
 
+def _send(send: reads.QueuedSend) -> SendResult:
+    return SendResult(
+        kind=send.kind,
+        id=send.id,
+        queued_at=_instant(send.queued_at),
+        claimed_at=None if send.claimed_at is None else _instant(send.claimed_at),
+        task_id=send.task_id,
+        title=send.title,
+        text=send.text,
+        day=None if send.day is None else send.day.isoformat(),
+        heading=send.heading,
+        lines=[
+            DigestLineResult(task_id=line.task_id, title=line.title, text=line.text)
+            for line in send.lines
+        ],
+    )
+
+
+def _loop(loop: LoopStatus | None) -> LoopResult | None:
+    if loop is None:
+        return None
+    return LoopResult(
+        pass_at=_instant(loop.pass_at),
+        queued=loop.sent,
+        digest=loop.digest,
+        reminders_failures=loop.reminders_failures,
+        digest_failures=loop.digest_failures,
+        skipped=list(loop.skipped),
+    )
+
+
+def _problem(problem: Problem) -> ProblemResult:
+    return ProblemResult(
+        code=problem.code,
+        count=problem.count,
+        ids=list(problem.ids),
+        at=None if problem.at is None else _instant(problem.at),
+    )
+
+
 def build_server(settings: Settings) -> MCPServer:
     zone = config.home_zone(settings)
     open_store(settings).close()
@@ -179,6 +280,34 @@ def build_server(settings: Settings) -> MCPServer:
         return TaskDetailResult(
             **_task(record.task),
             reminders=[_reminder(r) for r in record.reminders],
+        )
+
+    def list_sends() -> SendListResult:
+        store = open_store(settings)
+        try:
+            sends = reads.queued_sends(store, zone=zone)
+        finally:
+            store.close()
+        return SendListResult(sends=[_send(send) for send in sends])
+
+    def get_status() -> StatusResult:
+        store = open_store(settings)
+        try:
+            record = reads.status_record(store)
+        finally:
+            store.close()
+        return StatusResult(
+            loop=_loop(record.loop),
+            queue=QueueResult(
+                posts=record.queue.posts,
+                digests=record.queue.digests,
+                oldest_queued_at=(
+                    None
+                    if record.queue.oldest_queued_at is None
+                    else _instant(record.queue.oldest_queued_at)
+                ),
+            ),
+            problems=[_problem(problem) for problem in record.problems],
         )
 
     def write(call, *arguments, **keywords) -> TaskChangeResult:
@@ -226,6 +355,8 @@ def build_server(settings: Settings) -> MCPServer:
     )
     server.add_tool(list_tasks, description=LIST_TASKS, annotations=hints, structured_output=True)
     server.add_tool(get_task, description=GET_TASK, annotations=hints, structured_output=True)
+    server.add_tool(list_sends, description=LIST_SENDS, annotations=hints, structured_output=True)
+    server.add_tool(get_status, description=GET_STATUS, annotations=hints, structured_output=True)
     changes = ToolAnnotations(
         read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
     )

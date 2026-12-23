@@ -195,10 +195,10 @@ def loop_status_lines(status: LoopStatus | None, home: str, now: datetime) -> li
         return ["Reminder loop: no pass recorded yet"]
     stale = problems.loop_stale(status, now)
     state = "not running" if stale else "running"
-    digest = f"Digest: {_health(status.digest_failures)}" + (", sent" if status.digest else "")
+    digest = f"Digest: {_health(status.digest_failures)}" + (", queued" if status.digest else "")
     lines = [
         f"Reminder loop: {state}, last pass {when(status.pass_at, home, now)}",
-        f"Reminders: {_health(status.reminders_failures)}, {status.sent} sent",
+        f"Reminders: {_health(status.reminders_failures)}, {status.sent} queued",
         digest,
     ]
     if status.skipped:

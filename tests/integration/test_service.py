@@ -75,7 +75,6 @@ def overdue_task(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_without_a_notifier_the_loop_queues_beside_the_api(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

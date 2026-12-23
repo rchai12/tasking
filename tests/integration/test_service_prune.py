@@ -87,7 +87,6 @@ def old_task(tmp_path: Path) -> str:
         return task.id
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_the_prune_job_runs_without_a_notifier(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -127,7 +126,6 @@ def test_the_prune_job_removes_what_is_past_its_year(
         assert opened.prune_run(T0.date()) == PruneRun(day=T0.date(), at=T0, links=1, keys=1)
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_the_prune_job_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

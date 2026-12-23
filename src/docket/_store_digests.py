@@ -83,3 +83,10 @@ def select_unsent(connection: sqlite3.Connection) -> list[sqlite3.Row]:
     return connection.execute(
         "SELECT number, queued_at FROM digests WHERE sent_at IS NULL ORDER BY queued_at, number"
     ).fetchall()
+
+
+def select_queued(connection: sqlite3.Connection) -> list[sqlite3.Row]:
+    return connection.execute(
+        "SELECT number, day, key, queued_at, claimed_at, sent_at FROM digests "
+        "WHERE sent_at IS NULL ORDER BY queued_at, number"
+    ).fetchall()

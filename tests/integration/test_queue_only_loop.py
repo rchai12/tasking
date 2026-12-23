@@ -34,7 +34,6 @@ def overdue(opened: Store, title: str, minutes: float) -> str:
     return task.id
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_pass_with_no_notifier_queues_one_post_and_claims_nothing(store: Store) -> None:
     task_id = overdue(store, "Synthetic overdue notice", -1440)
     assert reminders.send_due(store, None) == 1
@@ -42,7 +41,6 @@ def test_a_pass_with_no_notifier_queues_one_post_and_claims_nothing(store: Store
     assert [(post.key, post.claimed_at, post.sent_at) for post in posts] == [("k1", None, None)]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_second_pass_with_no_notifier_queues_nothing_more(store: Store) -> None:
     task_id = overdue(store, "Synthetic overdue once", -1440)
     first = reminders.send_due(store, None)
@@ -51,7 +49,6 @@ def test_a_second_pass_with_no_notifier_queues_nothing_more(store: Store) -> Non
     assert [post.key for post in store.posts(task_id)] == ["k1"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_every_overdue_task_gets_its_own_post(store: Store) -> None:
     first = overdue(store, "Synthetic overdue one", -1440)
     second = overdue(store, "Synthetic overdue two", -1500)
@@ -60,7 +57,6 @@ def test_every_overdue_task_gets_its_own_post(store: Store) -> None:
     assert [post.key for post in store.posts(second)] == ["k2"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_pass_with_a_notifier_still_sends(store: Store) -> None:
     task_id = overdue(store, "Synthetic delivered notice", -1440)
     notifier = FakeNotifier()
@@ -70,7 +66,6 @@ def test_a_pass_with_a_notifier_still_sends(store: Store) -> None:
     assert [sent.key for sent in notifier.delivered] == ["k1"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_digest_is_queued_and_never_sent(store: Store) -> None:
     task_id = overdue(store, "Synthetic digest task", -1740)
     assert reminders.send_digest(store, None, zone=UTC_ZONE, at=MIDNIGHT) is True
@@ -84,7 +79,6 @@ def test_the_digest_is_queued_and_never_sent(store: Store) -> None:
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_digest_is_queued_once_a_day(store: Store) -> None:
     overdue(store, "Synthetic digest once", -1740)
     first = reminders.send_digest(store, None, zone=UTC_ZONE, at=MIDNIGHT)
@@ -95,7 +89,6 @@ def test_the_digest_is_queued_once_a_day(store: Store) -> None:
     assert (found.key, found.sent_at) == ("k1", None)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_emptied_digest_is_marked_sent_without_a_notifier(store: Store) -> None:
     task_id = overdue(store, "Synthetic emptied digest", -1740)
     assert reminders.send_digest(store, None, zone=UTC_ZONE, at=MIDNIGHT) is True
@@ -106,21 +99,18 @@ def test_an_emptied_digest_is_marked_sent_without_a_notifier(store: Store) -> No
     assert (found.claimed_at, found.sent_at) == (None, NOW)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_nothing_is_queued_before_the_slot(store: Store) -> None:
     overdue(store, "Synthetic early digest", -1740)
     assert reminders.send_digest(store, None, zone=UTC_ZONE, at=LATER) is False
     assert store.digest(NOW.date()) is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_pass_reports_what_it_queued(store: Store) -> None:
     overdue(store, "Synthetic whole pass", -1740)
     result = reminders.run_pass(store, None, zone=UTC_ZONE, at=MIDNIGHT)
     assert result == reminders.PassResult(sent=1, digest=True, failed=(), skipped=())
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_loop_runs_with_no_notifier_and_records_the_pass(store: Store) -> None:
     overdue(store, "Synthetic looped pass", -1740)
 

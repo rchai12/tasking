@@ -120,7 +120,6 @@ def plant_status() -> None:
         opened.save_loop_status(STORED)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_it_lists_the_nine_tools_with_the_two_read_only_additions(ticker: Clock) -> None:
     found = tools()
     assert sorted(found) == NINE
@@ -139,18 +138,15 @@ def test_it_lists_the_nine_tools_with_the_two_read_only_additions(ticker: Clock)
         assert found[name].output_schema is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_list_sends_answers_an_empty_queue(ticker: Clock) -> None:
     assert answer("list_sends") == {"sends": []}
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_list_sends_answers_a_queued_post(ticker: Clock) -> None:
     plant_post(key="k1", minutes=30)
     assert answer("list_sends") == {"sends": [QUEUED_POST]}
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_list_sends_answers_a_queued_digest(ticker: Clock) -> None:
     plant_digest(key="k1", minutes=30)
     sends = answer("list_sends")["sends"]
@@ -163,7 +159,6 @@ def test_list_sends_answers_a_queued_digest(ticker: Clock) -> None:
     assert send["lines"][0]["text"].startswith("Was due ")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_list_sends_never_carries_a_retry_key(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     found = answer("list_sends")
@@ -171,12 +166,10 @@ def test_list_sends_never_carries_a_retry_key(ticker: Clock) -> None:
     assert [name for name in found["sends"][0] if "key" in name] == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_get_status_answers_before_any_pass(ticker: Clock) -> None:
     assert answer("get_status") == {"loop": None, "queue": EMPTY_QUEUE, "problems": []}
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_get_status_answers_the_row_the_counts_and_the_problems(ticker: Clock) -> None:
     plant_post(key="k1", minutes=30)
     plant_status()
@@ -187,7 +180,6 @@ def test_get_status_answers_the_row_the_counts_and_the_problems(ticker: Clock) -
     }
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_two_tools_read_the_clock_once(ticker: Clock) -> None:
     plant_post(key="k1", minutes=30)
     built = server()

@@ -50,12 +50,10 @@ def queue_digest(
     return digest
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_empty_store_lists_no_queued_sends(store: Store) -> None:
     assert (store.queued_posts(), store.queued_digests()) == ([], [])
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_post_is_listed_whole(store: Store) -> None:
     task_id = make_task(store, "Synthetic queued notice")
     queued = queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -63,7 +61,6 @@ def test_a_queued_post_is_listed_whole(store: Store) -> None:
     assert store.queued_posts() == [queued]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claimed_post_stays_and_a_sent_post_goes(store: Store) -> None:
     first = make_task(store, "Synthetic claimed notice")
     second = make_task(store, "Synthetic sent notice")
@@ -75,7 +72,6 @@ def test_a_claimed_post_stays_and_a_sent_post_goes(store: Store) -> None:
     assert [(post.key, post.claimed_at) for post in store.queued_posts()] == [("k1", ago(10))]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_post_whose_reminders_are_all_voided_is_not_listed(store: Store) -> None:
     task_id = make_task(store, "Synthetic voided notice")
     queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -84,7 +80,6 @@ def test_a_post_whose_reminders_are_all_voided_is_not_listed(store: Store) -> No
     assert store.queued_posts() == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_lists_come_back_oldest_first(store: Store) -> None:
     first = make_task(store, "Synthetic newer notice")
     second = make_task(store, "Synthetic older notice")
@@ -96,7 +91,6 @@ def test_the_lists_come_back_oldest_first(store: Store) -> None:
     assert [digest.key for digest in store.queued_digests()] == ["k4", "k3"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_lists_agree_with_the_counts(store: Store) -> None:
     task_id = make_task(store, "Synthetic mixed queue")
     queue_post(store, task_id, key="k1", at_time=ago(10))

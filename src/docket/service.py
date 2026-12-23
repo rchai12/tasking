@@ -13,7 +13,7 @@ from docket.notifier import Notifier
 LOOP_THREAD = "docket-loop"
 PRUNE_THREAD = "docket-prune"
 MCP_THREAD = "docket-mcp"
-NO_NOTIFIER_LINE = "Reminders are not sent until Discord is connected."
+NO_NOTIFIER_LINE = "Reminders are queued for Hermes to claim."
 NO_MCP_LINE = "MCP is not served: run docket clients add hermes."
 
 
@@ -33,7 +33,11 @@ def run_service(
     def handle(signum: int, frame: object) -> None:
         stop.set()
 
-    thread: threading.Thread | None = None
+    thread = threading.Thread(
+        target=_loop,
+        args=(settings, notifier, zone, stop),
+        name=LOOP_THREAD,
+    )
     mcp_thread: threading.Thread | None = None
     listener: uvicorn.Server | None = None
     prune_thread = threading.Thread(
@@ -53,20 +57,13 @@ def run_service(
             listener = mcp_http.make_listener(mcp_app, settings.mcp_port)
             mcp_thread = threading.Thread(target=listener.run, name=MCP_THREAD)
             mcp_thread.start()
+        thread.start()
         if notifier is None:
             say(NO_NOTIFIER_LINE)
-        else:
-            thread = threading.Thread(
-                target=_loop,
-                args=(settings, notifier, zone, stop),
-                name=LOOP_THREAD,
-            )
-            thread.start()
         server.run_app(app, settings.web_port)
     finally:
         stop.set()
-        if thread is not None:
-            thread.join()
+        thread.join()
         if listener is not None:
             listener.should_exit = True
         if mcp_thread is not None:
@@ -76,7 +73,7 @@ def run_service(
         signal.signal(signal.SIGINT, previous[signal.SIGINT])
 
 
-def _loop(settings: Settings, notifier: Notifier, zone: str, stop: threading.Event) -> None:
+def _loop(settings: Settings, notifier: Notifier | None, zone: str, stop: threading.Event) -> None:
     try:
         with store.open_store(settings) as opened:
             reminders.run_loop(

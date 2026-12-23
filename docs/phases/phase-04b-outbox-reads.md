@@ -79,7 +79,22 @@ The owner also asked the architect to settle the new line's text, the new read S
    - `GET_STATUS = "The reminder loop's last pass, how many sends are waiting, and every open problem by code. It reads only."`
 10. **The wording.** `views.loop_status_lines` says `f"Reminders: {_health(...)}, {status.sent} queued"` and appends `", queued"` instead of `", sent"` to the digest line. Every other line, the `Problems:` block, each problem's text, `docket status`'s exit codes and `cli.py` itself are unchanged.
 11. **Same answers everywhere else.** The seven existing tools, their descriptions, annotations, input and output schemas, `INSTRUCTIONS`, `SERVER_NAME`, `docket mcp serve`, `mcp_http`, the guard, the listener, `docket serve`, the intake API, the prune job, `docket install` and the plist are unchanged. No schema change and no migration (`schema.MIGRATIONS` keeps its 8 entries). No package is added to `pyproject.toml`. Nothing claims, releases, acknowledges or sends in a new place: outside `reminders.py`, no module calls `claim_posts`, `claim_digest`, `release_post`, `release_digest`, `mark_post_sent` or `mark_digest_sent`.
-12. **Given markers.** The four new given test files carry 32 strict `xfail` markers (`test_queued_sends_list.py` 6, `test_queue_only_loop.py` 10, `test_reads_outbox.py` 8, `test_mcp_outbox.py` 8) and the ten re-pinned files carry 25 more, each with the reason `Phase 4b given test: remove this marker`, one line each. Five of those 25 are `marks=` arguments inside `pytest.param(...)` in `test_loop_status.py`, because its `none` case does not change (see "Corrections"); deleting such a line leaves a valid `pytest.param` behind, and that is all you delete there. Delete all 57 once requirements 1 to 11 are done, and nothing else in those files. Then append the progress entry for `## Phase 4b: The queue-only loop and the outbox read tools (YYYY-MM-DD)` to `docs/progress.md`.
+12. **Given markers.** The four new given test files carry 32 strict `xfail` markers (`test_queued_sends_list.py` 6, `test_queue_only_loop.py` 10, `test_reads_outbox.py` 8, `test_mcp_outbox.py` 8) and the ten re-pinned files carry 25 more, each with the reason `Phase 4b given test: remove this marker`, one line each. Five of those 25 are `marks=` arguments inside `pytest.param(...)` in `test_loop_status.py`, because its `none` case does not change (see "Corrections"); deleting such a line leaves a valid `pytest.param` behind, and that is all you delete there. Delete all 57 once requirements 1 to 11 and 13 are done, and nothing else in those files. Then append the progress entry for `## Phase 4b: The queue-only loop and the outbox read tools (YYYY-MM-DD)` to `docs/progress.md`.
+13. **The stale docstring.** `src/docket/notifier.py`'s module docstring still says Stage 4 will implement `Notifier` with "the shared Discord service's client", which the 2026-12-22 decision retired and which makes search Q10 (`Discord|discord` under `src`) match. Replace **exactly** these two lines (`src/docket/notifier.py:3-4`):
+
+    ```
+    Stage 4 implements `Notifier` with the shared Discord service's client; until then only the
+    tests' fake does. A notice carries a retry key, a task id, the task's plain-text title and fixed
+    ```
+
+    with **exactly** these two lines:
+
+    ```
+    The app has no outbound path to a chat service: the loop queues posts and digests for Hermes
+    to claim over MCP. A notice carries a retry key, a task id, the task's plain-text title and fixed
+    ```
+
+    Nothing else in that file changes: no line of code, no import, no name, no annotation. The next line, beginning `text; a digest carries ...`, still flows on from `and fixed`, and `git diff HEAD --numstat -- src/docket/notifier.py` prints `2	2`.
 
 ## Given files
 
@@ -89,7 +104,7 @@ Already committed with this spec; never change them, except the markers of requi
 |---|---|
 | `tests/integration/test_queued_sends_list.py` | New: `Store.queued_posts` and `Store.queued_digests` (6 functions, 6 tests) |
 | `tests/integration/test_queue_only_loop.py` | New: `send_due`, `send_digest`, `run_pass` and `run_loop` with no notifier (10 functions, 10 tests) |
-| `tests/integration/test_reads_outbox.py` | New: `reads.queued_sends` and `reads.status_record` (8 functions, 8 tests) |
+| `tests/integration/test_reads_outbox.py` | New: `reads.queued_sends` and `reads.status_record` (9 functions, 9 tests, 8 markers; the ninth, `test_sends_sort_by_time_then_kind_then_number`, was added after the coder's run and carries no marker, see "Corrections" item 6) |
 | `tests/integration/test_mcp_outbox.py` | New: the two tools in memory (8 functions, 8 tests) |
 | `docs/verification/probe-04b.py` | The verifier's probe |
 
@@ -116,7 +131,7 @@ The given tests check that:
 - a queued post reads back with its task's title and notice text (the coalesced two-line text included), a digest with its day, heading and lines, a task that ended drops out of a digest's lines, sends come back oldest first, and the status record holds the stored row, the counts and the problems, with no row before the first pass;
 - the server lists nine tools, the two new ones carry `readOnlyHint` and an output schema, `list_sends` answers an empty queue and a queue holding one post and one digest, **no answer carries a retry key**, `get_status` answers before and after a pass, and each tool reads the clock once.
 
-Given test count: **32** new (the four files above). Before you start they cannot be collected; that is why the Start command ignores them.
+Given test count: **33** new (the four files above: 32 behind markers, plus the unmarked ordering test added after the coder's run, "Corrections" item 6). Before you start they cannot be collected; that is why the Start command ignores them.
 
 ## Tests to write
 
@@ -134,9 +149,10 @@ None are required: the given tests and the probe cover requirements 1 to 11 and 
 | `src/docket/reads.py` | edit: requirements 6 and 7 |
 | `src/docket/mcp_server/server.py` | edit: requirements 8 and 9 |
 | `src/docket/views.py` | edit: requirement 10 |
+| `src/docket/notifier.py` | edit: requirement 13, the module docstring's two lines and nothing else |
 | `tests/integration/test_queued_sends_list.py` | delete the 6 markers only |
 | `tests/integration/test_queue_only_loop.py` | delete the 10 markers only |
-| `tests/integration/test_reads_outbox.py` | delete the 8 markers only |
+| `tests/integration/test_reads_outbox.py` | delete the 8 markers only; its ninth test is the architect's and carries none |
 | `tests/integration/test_mcp_outbox.py` | delete the 8 markers only |
 | `tests/integration/test_service.py`, `tests/integration/test_service_mcp.py`, `tests/integration/test_loop_status.py`, `tests/integration/test_mcp_http.py`, `tests/integration/test_mcp_edits.py`, `tests/e2e/test_cli_run.py`, `tests/e2e/test_cli_run_mcp.py`, `tests/e2e/test_cli_status.py` | delete the markers only (1, 3, 5, 2, 1, 1, 3, 1) |
 | `tests/integration/test_service_prune.py` | delete the 2 markers only |
@@ -150,7 +166,7 @@ None are required: the given tests and the probe cover requirements 1 to 11 and 
 
 - **4c:** `claim_sends` (one call claiming everything claimable and returning each send **with** its retry key), acknowledging by send id plus that key (idempotent by state, refusing a mismatched key), and reporting a failure (which releases the claim only, as `NotifierError` does today). No part of that state machine belongs here.
 - **4d:** `snooze_task`. The keyed `approve` tool, proposals and `list_proposals`: Stage 10.
-- An outbox-backed `Notifier` implementation, and any change to the `Notifier` protocol, `notifier.py`, `Notice`, `Digest` or `DigestLine`.
+- An outbox-backed `Notifier` implementation, and any change to the `Notifier` protocol, `Notice`, `Digest` or `DigestLine`. In `notifier.py` only requirement 13's two docstring lines change; no code in that file is touched.
 - Any migration or schema change, any new column, table, problem code, threshold or setting; `domain.py`, `problems.py`, `schema.py` and `config.py` are untouched.
 - Any change to `cli.py`, to `docket status`'s structure, to `problems.find_problems`, to the problem texts, or to `views` beyond the two words of requirement 10.
 - Any change to the seven existing tools, `INSTRUCTIONS`, `mcp_http.py`, the guard, the listener, `docket install` or the plist.
@@ -178,15 +194,16 @@ None are required: the given tests and the probe cover requirements 1 to 11 and 
 | Command | Must show |
 |---|---|
 | the Start command above (before you start) | `2200 passed, 29 xfailed`, or any split whose `passed + xfailed` is 2229 with 0 failed |
-| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2261 passed, 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
-| `.venv/bin/python -m pytest tests/integration/test_queued_sends_list.py tests/integration/test_queue_only_loop.py tests/integration/test_reads_outbox.py tests/integration/test_mcp_outbox.py --no-cov -q` | `32 passed` |
+| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2262 passed, 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
+| `.venv/bin/python -m pytest tests/integration/test_queued_sends_list.py tests/integration/test_queue_only_loop.py tests/integration/test_reads_outbox.py tests/integration/test_mcp_outbox.py --no-cov -q` | `33 passed` |
 | `.venv/bin/python -m coverage report --include=src/docket/reminders.py,src/docket/service.py,src/docket/store.py,src/docket/_store_posts.py,src/docket/_store_digests.py,src/docket/reads.py,src/docket/mcp_server/server.py,src/docket/views.py --fail-under=100`, right after `check.py` | exit 0, `TOTAL` at `100%` |
 | `.venv/bin/python docs/verification/probe-04b.py` | every line ends in `ok`; last line `FAILURES 0` |
 | `grep -c "^## Phase 4b: " docs/progress.md` | `1` |
 | `.venv/bin/python scripts/check_reports.py --phase 4b` | `Reports OK.` |
 | `.venv/bin/python -m pip list --format=freeze \| wc -l` | the same count as before this phase (`52` when Phase 5g measured it): no package is added. `\|` is a `|` in the command |
-| `git diff HEAD --stat -- docs/verification/probe-04b.py docs/verification/probe-04a.py docs/verification/probe-05g.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/mcp_cases.py tests/notifier_cases.py tests/integration/test_queued_sends.py docs/reviews AGENTS.md pyproject.toml scripts/check.py scripts/critical_modules.txt src/docket/cli.py src/docket/mcp_http.py src/docket/problems.py src/docket/domain.py src/docket/schema.py src/docket/config.py src/docket/notifier.py src/docket/launchd.py src/docket/web.py src/docket/core.py` | no output |
-| `git diff HEAD --numstat -- tests/integration/test_queued_sends_list.py tests/integration/test_queue_only_loop.py tests/integration/test_reads_outbox.py tests/integration/test_mcp_outbox.py` | `0	6`, `0	10`, `0	8` and `0	8` for those files, in that order |
+| `git diff HEAD --stat -- docs/verification/probe-04b.py docs/verification/probe-04a.py docs/verification/probe-05g.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/mcp_cases.py tests/notifier_cases.py tests/integration/test_queued_sends.py docs/reviews AGENTS.md pyproject.toml scripts/check.py scripts/critical_modules.txt src/docket/cli.py src/docket/mcp_http.py src/docket/problems.py src/docket/domain.py src/docket/schema.py src/docket/config.py src/docket/launchd.py src/docket/web.py src/docket/core.py` | no output |
+| `git diff HEAD --numstat -- src/docket/notifier.py` | `2	2`: requirement 13's two docstring lines, nothing else |
+| `git diff HEAD --numstat -- tests/integration/test_queued_sends_list.py tests/integration/test_queue_only_loop.py tests/integration/test_reads_outbox.py tests/integration/test_mcp_outbox.py` | `0	6`, `0	10`, `17	8` and `0	8` for those files, in that order; the 17 added lines in `test_reads_outbox.py` are the architect's ordering test ("Corrections" item 6), not yours |
 | `git diff HEAD --numstat -- tests/integration/test_service.py tests/integration/test_service_prune.py tests/integration/test_service_mcp.py tests/integration/test_loop_status.py tests/integration/test_mcp_http.py tests/integration/test_mcp_edits.py tests/e2e/test_cli_run.py tests/e2e/test_cli_run_mcp.py tests/e2e/test_cli_status.py tests/e2e/test_cli_status_problems.py` | `0	1`, `0	2`, `0	3`, `0	5`, `0	2`, `0	1`, `0	1`, `0	3`, `0	1` and `0	6` for those files, in that order |
 | `git status --short` | only the Scope paths |
 
@@ -220,3 +237,16 @@ Q7 (`\.key|secret|token` in `reads.py`) and Q8 (a send's `.key` read in either n
 3. **`test_mcp_outbox.py`'s `queue_post` call was not `ruff format` clean.** The call in `plant_post` was split across three lines but fits in 98 characters, so the formatter collapses it; it is now one line. Every other file written or edited for this phase was hand-checked again for the same fault (no shell): the two remaining split calls, `queue_post` in `test_queued_sends_list.py` (108 characters collapsed) and `queue_digest`'s signature in `test_reads_outbox.py` (118), are both too long to collapse, and every multi-line collection that could collapse carries a magic trailing comma.
 
 **New counts** (arithmetic from N = 2229, still not run): the re-pinned markers are **25** (21 + 4 from defect 1) and the markers in all are **57**; the re-pinned tests are **29** (30 − the `none` case, which is now a plain pass); the Start command shows **`2200 passed, 29 xfailed`** (2200 = 2199 + 1, 29 = 30 − 1, sum 2229). The counts after the coder is done are unchanged: at least 2229 passed with every marker gone, and at least 2261 in the full check.
+
+**2026-12-23, after the coder implemented the phase.** Everything the coder built passed (Start `2200 passed, 29 xfailed`, `check.py` 2261 passed, coverage 100%), and it stopped on two defects in this package. Both are the architect's, not the implementation's; no requirement 1 to 12 changed.
+
+4. **The probe could not see the task it created.** `probe-04b.py` started the child, waited for the web port, and only then posted an overdue task through the intake API. The loop's first pass always finishes before uvicorn opens the port, so the task was picked up by the **second** pass, `reminders.LOOP_SECONDS` (30) later, while `Child.queued()` waited 20 seconds: both checks failed with `the child queued no notice and digest within 20 seconds`. The probe now does what `probe-05g.py` does (`probe-05g.py:75-79`): the child creates the task itself, through `open_store(get_settings())`, **before** `app(["run"])`, with a deadline 60 hours in the past, so the loop's first pass already has something to queue. The intake POST, `BODY` and `Child.post_task` are gone with it; intake is covered by `probe-04a.py` and `probe-05g.py`, and dropping it also removes this package's dependence on the intake API accepting a past deadline, which was an open item. 60 hours is the same margin 5g chose: `deadline + 720 minutes <= today's midnight slot` holds whatever hour the probe runs at, so the digest is queued too. No fixed sleep was added and the probe is still 127.0.0.1-only with an in-memory keychain and throwaway folders. The guide's Probe section now states the order and says that this failure text means the loop is not queuing, not that the wait is short.
+5. **Search Q10 could not pass.** `src/docket/notifier.py:3-4` still promised a Discord implementation of `Notifier`, a Phase 3d docstring the 2026-12-22 decision retired, so `git grep -E 'Discord|discord' -- src` matched however correct the code was. Of the two ways out — exempting the file or fixing the docstring — fixing it is right: the search exists to prove the app has no chat-service path, and a docs line that contradicts the decision is exactly what it should catch. **Requirement 13** now gives the two replacement lines verbatim, `src/docket/notifier.py` joins the Scope table, it is removed from the pinned "must not change" diff, and a new gate (`G9b` in the guide) requires `git diff HEAD --numstat -- src/docket/notifier.py` to print `2	2`. No code in that file changes, so no coverage or behaviour gate moves.
+
+**2026-12-23, after the phase passed verification.** Spot check S10 was run as a mutation and **did not fail**: sorting `queued_sends` by `(number, kind_rank, queued_at)` instead of `(queued_at, kind_rank, number)` still passed `test_sends_come_back_oldest_first`, because that test's only post and only digest are each row number 1 in their own table, so the kind tiebreak alone reproduces the expected order. The requirement 6 ordering was correct in the implementation; the given test was too weak to prove it.
+
+6. **A given test could not tell the ordering keys apart.** `tests/integration/test_reads_outbox.py` gains a ninth test, `test_sends_sort_by_time_then_kind_then_number`, with **no** marker, because the code already exists and it must pass as it stands. A new test rather than an edit of `test_sends_come_back_oldest_first`: that file is committed with its markers and the coder has already removed them, so touching a given test now would blur whose change is whose in the numstat gate. It queues four sends whose time order and number order disagree — post `p1` at `now − 10 min`, post `p2` at `now − 50 min` (older, higher number), digest `d1` at `now − 30 min`, digest `d2` at `now − 10 min` (same instant as `p1`, higher number) — and pins the order `p2, d1, d2, p1`, which is requirement 6's rule read straight off: oldest first, a digest before a post queued at the same instant, row number last. Two digests need two days (`store.queue_digest` refuses a second digest for one day, `store.py:878-879`) and two posts need two tasks, so the test makes both. Against `reads.py:122-160` the expected list is what the real key produces; under the S10 mutation the key becomes `p1 (1, 1, −10)`, `p2 (2, 1, −50)`, `d1 (1, 0, −30)`, `d2 (2, 0, −10)`, which sorts to `d1, p1, d2, p2` and fails at the first element. A looser mutation that drops the kind tiebreak fails it too: the `now − 10 min` tie then falls to insertion order, which is `p1` before `d2` because posts are appended first.
+
+**New counts** for item 6: the given test count is **33** (32 marked plus this one); the marker counts do not move (32 new, 25 re-pinned, 57 in all) because the new test carries none; `check.py` must now show at least **2262** (2261 + 1); the four-file run shows **33 passed**; and `git diff HEAD --numstat` for `test_reads_outbox.py` is **`17	8`** (15 lines of test plus the two blank lines before the next function, against the 8 markers removed). G1 does not move: it ignores all four files.
+
+**What to run again** for defects 4, 5 and 6 (`docs/phase-conventions.md`, "When you are run again after a stop or a FAIL"). Item 6 needs no code change at all: re-run the four-file given test command (now `33 passed`), `.venv/bin/python scripts/check.py --first core` (now at least 2262) and `git diff HEAD --numstat -- tests/integration/test_reads_outbox.py` (now `17	8`), and nothing else. For defects 4 and 5: `.venv/bin/python docs/verification/probe-04b.py`, now expected to end `FAILURES 0`; the Q10 search `git grep --untracked -n -E 'Discord|discord' -- src`, now expected to print nothing; `git diff HEAD --numstat -- src/docket/notifier.py`, expected `2	2`; `git status --short`, which now legitimately lists `src/docket/notifier.py`; `.venv/bin/python scripts/check.py --first core` once more, because a file under `src/` changed; and `.venv/bin/python scripts/check_reports.py --phase 4b`. Nothing else in the package moved, so the other gates stand as already measured. Update the existing `## Phase 4b:` entry in `docs/progress.md` in place — never add a second one — and drop its follow-up line saying Q10 cannot pass, which requirement 13 resolves.

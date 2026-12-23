@@ -23,7 +23,6 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_run_says_where_and_that_reminders_are_queued(
     fake_keychain: FakeKeychain, ran: list, tmp_path: Path
 ) -> None:

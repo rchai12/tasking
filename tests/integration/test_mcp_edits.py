@@ -93,7 +93,6 @@ def seed() -> None:
         core.change_state(store, "t2", "done", actor="owner")
 
 
-@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_it_lists_the_two_edit_tools_with_the_write_hints(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()

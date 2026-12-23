@@ -16,15 +16,16 @@ __all__ = ["LATE_MINUTES", "PlannedReminder", "plan_reminders", "notice_text", "
 CLAIM_MINUTES = 5
 
 
-def send_due(store: Store, notifier: Notifier) -> int:
+def send_due(store: Store, notifier: Notifier | None) -> int:
     return _send_due(store, notifier)[0]
 
 
-def _send_due(store: Store, notifier: Notifier) -> tuple[int, tuple[str, ...]]:
+def _send_due(store: Store, notifier: Notifier | None) -> tuple[int, tuple[str, ...]]:
     now = clock.now()
     stale_before = now - timedelta(minutes=CLAIM_MINUTES)
     claimed: list[tuple[Post, str]] = []
     skipped: list[str] = []
+    queued = 0
     for task_id in store.pending_task_ids(at=now, stale_before=stale_before):
         try:
             with store.transaction():
@@ -38,12 +39,17 @@ def _send_due(store: Store, notifier: Notifier) -> tuple[int, tuple[str, ...]]:
                         missed=sum(row.fire_at > row.planned_at for row in due),
                         at=now,
                     )
+                    queued += 1
+                if notifier is None:
+                    continue
                 posts = store.claim_posts(at=now, stale_before=stale_before, task_id=task_id)
                 title = store.task(task_id).title
         except StoreError:
             skipped.append(task_id)
             continue
         claimed.extend((post, title) for post in posts)
+    if notifier is None:
+        return queued, tuple(skipped)
     claimed.sort(key=lambda found: int(found[0].id[1:]))
     sent = 0
     for post, title in claimed:
@@ -74,11 +80,31 @@ def _past_last_late(task: Task, slot: datetime) -> bool:
     )
 
 
-def send_digest(store: Store, notifier: Notifier, *, zone: str, at: time) -> bool:
+def send_digest(store: Store, notifier: Notifier | None, *, zone: str, at: time) -> bool:
     now = clock.now()
     day, slot = digest_slot(now, zone, at)
     if now < slot:
         return False
+    if notifier is None:
+        with store.transaction():
+            existing = store.digest(day)
+            if existing is None:
+                overdue = [task for task in store.tasks(OPEN_STATES) if _past_last_late(task, slot)]
+                if not overdue:
+                    return False
+                store.queue_digest(
+                    day,
+                    tuple(task.id for task in overdue),
+                    key=ids.new_id(),
+                    at=now,
+                )
+                return True
+            still_overdue = any(
+                _past_last_late(store.task(task_id), slot) for task_id in existing.task_ids
+            )
+            if not still_overdue:
+                store.mark_digest_sent(existing.id, at=now)
+            return False
     with store.transaction():
         if store.digest(day) is None:
             overdue = [task for task in store.tasks(OPEN_STATES) if _past_last_late(task, slot)]
@@ -141,7 +167,7 @@ class Stop(Protocol):
         """Pause up to timeout seconds. True means the loop should return."""
 
 
-def run_pass(store: Store, notifier: Notifier, *, zone: str, at: time) -> PassResult:
+def run_pass(store: Store, notifier: Notifier | None, *, zone: str, at: time) -> PassResult:
     sent = 0
     sent_digest = False
     failed: list[str] = []
@@ -183,7 +209,7 @@ def _record(store: Store, result: PassResult) -> None:
         return
 
 
-def run_loop(store: Store, notifier: Notifier, *, zone: str, at: time, stop: Stop) -> int:
+def run_loop(store: Store, notifier: Notifier | None, *, zone: str, at: time, stop: Stop) -> int:
     passes = 0
     while not stop.is_set():
         _record(store, run_pass(store, notifier, zone=zone, at=at))
