@@ -11,6 +11,7 @@ from tests.mcp_cases import HOME, Clock, call, listed, refusal, server
 from tests.notifier_cases import SyntheticBug
 
 MARK = "Phase 6e given test: remove this marker when the edit tools are built"
+MARK_4B = "Phase 4b given test: remove this marker"
 INSTRUCTIONS = (
     "The owner's tasks in docket. list_tasks and get_task only read; the other tools change "
     "tasks once Conductor's step is approved. Each write takes a request_key, and the same key "
@@ -92,6 +93,7 @@ def seed() -> None:
         core.change_state(store, "t2", "done", actor="owner")
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_it_lists_the_two_edit_tools_with_the_write_hints(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()
@@ -100,7 +102,9 @@ def test_it_lists_the_two_edit_tools_with_the_write_hints(ticker: Clock) -> None
         "change_deadline",
         "complete_task",
         "create_task",
+        "get_status",
         "get_task",
+        "list_sends",
         "list_tasks",
         "plan_work_time",
     ]

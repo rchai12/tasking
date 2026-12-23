@@ -20,6 +20,7 @@ from tests.notifier_cases import FakeNotifier, SyntheticBug
 
 MARK = "Phase 5g given test: remove this marker when docket run serves the API and the loop"
 MARK_5I = "Phase 5i given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 T0 = datetime(2026, 11, 20, 16, tzinfo=UTC)
 OVERDUE = datetime(2026, 11, 19, 12, tzinfo=UTC)
 LOOP = "docket-loop"
@@ -74,23 +75,39 @@ def overdue_task(tmp_path: Path) -> None:
         )
 
 
-def test_without_a_notifier_only_the_api_runs(
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
+def test_without_a_notifier_the_loop_queues_beside_the_api(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from docket import service
+    from docket.store import LoopStatus
 
+    overdue_task(tmp_path)
     served = []
-    monkeypatch.setattr(server, "run_app", lambda app, port: served.append((port, loop_alive())))
+
+    def serve(app, port) -> None:
+        first_pass(tmp_path)
+        served.append((port, loop_alive()))
+
+    monkeypatch.setattr(server, "run_app", serve)
     said = []
     service.run_service(get_settings(), notifier=None, say=said.append)
-    assert served == [(8767, False)]
+    assert served == [(8767, True)]
     assert said == [
         "Serving on http://127.0.0.1:8767",
         "MCP is not served: run docket clients add hermes.",
-        "Reminders are not sent until Discord is connected.",
+        "Reminders are queued for Hermes to claim.",
     ]
+    assert not loop_alive()
     with Store(database(tmp_path)) as opened:
-        assert opened.loop_status() is None
+        assert opened.loop_status() == LoopStatus(
+            pass_at=T0,
+            sent=1,
+            digest=True,
+            reminders_failures=0,
+            digest_failures=0,
+            skipped=(),
+        )
 
 
 @pytest.mark.parametrize(

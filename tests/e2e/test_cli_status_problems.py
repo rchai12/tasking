@@ -11,6 +11,7 @@ from tests.notifier_cases import NOW, at, due_in
 from tests.support import fixed_times, run
 
 MARK = "Phase 5h given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 COLUMNS = "number, pass_at, sent, digest, reminders_failures, digest_failures, skipped"
 PASS_AT = "2026-11-20T16:00:00.000000+00:00"
 RUNNING = "2026-11-20T16:00:30+00:00"
@@ -74,17 +75,19 @@ def printed(*lines: str) -> str:
     return "".join(f"{line}\n" for line in lines)
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_a_healthy_loop_prints_no_problems(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row())
     fixed_times(monkeypatch, RUNNING)
     result = run("status")
     assert (result.exit_code, result.stdout, result.stderr) == (
         0,
-        printed(FIRST_RUNNING, "Reminders: ok, 0 sent", "Digest: ok"),
+        printed(FIRST_RUNNING, "Reminders: ok, 0 queued", "Digest: ok"),
         "",
     )
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row())
     fixed_times(monkeypatch, STALE)
@@ -93,7 +96,7 @@ def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) 
         0,
         printed(
             FIRST_STALE,
-            "Reminders: ok, 0 sent",
+            "Reminders: ok, 0 queued",
             "Digest: ok",
             "Problems:",
             "- The reminder loop is not running.",
@@ -107,13 +110,13 @@ def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) 
     [
         (
             {"reminders_failures": 29},
-            (FIRST_RUNNING, "Reminders: failing for 29 passes, 0 sent", "Digest: ok"),
+            (FIRST_RUNNING, "Reminders: failing for 29 passes, 0 queued", "Digest: ok"),
         ),
         (
             {"reminders_failures": 30},
             (
                 FIRST_RUNNING,
-                "Reminders: failing for 30 passes, 0 sent",
+                "Reminders: failing for 30 passes, 0 queued",
                 "Digest: ok",
                 "Problems:",
                 "- Reminders have failed for 30 passes.",
@@ -121,13 +124,13 @@ def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) 
         ),
         (
             {"digest_failures": 29},
-            (FIRST_RUNNING, "Reminders: ok, 0 sent", "Digest: failing for 29 passes"),
+            (FIRST_RUNNING, "Reminders: ok, 0 queued", "Digest: failing for 29 passes"),
         ),
         (
             {"digest_failures": 30},
             (
                 FIRST_RUNNING,
-                "Reminders: ok, 0 sent",
+                "Reminders: ok, 0 queued",
                 "Digest: failing for 30 passes",
                 "Problems:",
                 "- The digest has failed for 30 passes.",
@@ -136,6 +139,7 @@ def test_a_stale_pass_is_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) 
     ],
     ids=["reminders-under", "reminders-at", "digest-under", "digest-at"],
 )
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_a_failing_half_is_a_problem_only_at_the_threshold(
     monkeypatch: pytest.MonkeyPatch, planted: dict[str, int], lines: tuple[str, ...]
 ) -> None:
@@ -145,6 +149,7 @@ def test_a_failing_half_is_a_problem_only_at_the_threshold(
     assert (result.exit_code, result.stdout, result.stderr) == (0, printed(*lines), "")
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_skipped_tasks_are_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch) -> None:
     plant(row(skipped='["t4", "t7"]'))
     fixed_times(monkeypatch, RUNNING)
@@ -153,7 +158,7 @@ def test_skipped_tasks_are_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch
         0,
         printed(
             FIRST_RUNNING,
-            "Reminders: ok, 0 sent",
+            "Reminders: ok, 0 queued",
             "Digest: ok",
             "Skipped tasks: t4, t7",
             "Problems:",
@@ -163,6 +168,7 @@ def test_skipped_tasks_are_reported_as_a_problem(monkeypatch: pytest.MonkeyPatch
     )
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_a_send_waiting_too_long_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_times(monkeypatch, at(0), RUNNING)
     plant_waiting_post(30)
@@ -172,7 +178,7 @@ def test_a_send_waiting_too_long_is_reported(monkeypatch: pytest.MonkeyPatch) ->
         0,
         printed(
             FIRST_RUNNING,
-            "Reminders: ok, 0 sent",
+            "Reminders: ok, 0 queued",
             "Digest: ok",
             "Problems:",
             "- 1 send waiting since Fri Nov 20 10:30 EST.",
@@ -181,6 +187,7 @@ def test_a_send_waiting_too_long_is_reported(monkeypatch: pytest.MonkeyPatch) ->
     )
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_every_problem_is_reported_together(monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_times(monkeypatch, at(0), STALE)
     plant_waiting_post(30)
@@ -190,7 +197,7 @@ def test_every_problem_is_reported_together(monkeypatch: pytest.MonkeyPatch) -> 
         0,
         printed(
             FIRST_STALE,
-            "Reminders: failing for 30 passes, 0 sent",
+            "Reminders: failing for 30 passes, 0 queued",
             "Digest: failing for 31 passes",
             "Skipped tasks: t4, t7",
             "Problems:",

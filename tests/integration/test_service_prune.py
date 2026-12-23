@@ -16,9 +16,11 @@ from tests.fakes import FakeKeychain
 from tests.notifier_cases import SyntheticBug
 
 MARK = "Phase 5i given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 T0 = datetime(2026, 12, 22, 16, tzinfo=UTC)
 OLD = datetime(2025, 12, 22, 16, tzinfo=UTC) - timedelta(seconds=1)
 PRUNES = "docket-prune"
+LOOP = "docket-loop"
 GMAIL = {"provider": "gmail", "message_id": "synthetic-id", "link": "https://mail.example/1"}
 
 
@@ -85,6 +87,7 @@ def old_task(tmp_path: Path) -> str:
         return task.id
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_the_prune_job_runs_without_a_notifier(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -103,7 +106,7 @@ def test_the_prune_job_runs_without_a_notifier(
     assert said == [
         "Serving on http://127.0.0.1:8767",
         "MCP is not served: run docket clients add hermes.",
-        "Reminders are not sent until Discord is connected.",
+        "Reminders are queued for Hermes to claim.",
     ]
     assert not prune_alive()
 
@@ -124,6 +127,7 @@ def test_the_prune_job_removes_what_is_past_its_year(
         assert opened.prune_run(T0.date()) == PruneRun(day=T0.date(), at=T0, links=1, keys=1)
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_the_prune_job_opens_its_own_store_in_its_own_thread(
     ready: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -139,7 +143,9 @@ def test_the_prune_job_opens_its_own_store_in_its_own_thread(
     monkeypatch.setattr(store, "open_store", open_store)
     monkeypatch.setattr(server, "run_app", lambda app, port: first_prune(tmp_path))
     service.run_service(get_settings(), notifier=None, say=lambda line: None)
-    assert opened_in == [PRUNES]
+    # With no notifier the loop thread runs too and opens its own store; `run_service` joins it
+    # before it returns, so both opens have happened by now, each exactly once.
+    assert sorted(opened_in) == [LOOP, PRUNES]
 
 
 def test_a_prune_job_that_cannot_start_leaves_the_api_serving_and_says_nothing(

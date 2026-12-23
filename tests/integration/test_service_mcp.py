@@ -13,10 +13,11 @@ from tests.fakes import FakeKeychain
 from tests.notifier_cases import SyntheticBug
 
 MARK = "Phase 4a given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 MCP = "docket-mcp"
 SERVING = "Serving on http://127.0.0.1:8767"
 MCP_LINE = "MCP on http://127.0.0.1:8768/mcp"
-WAITING = "Reminders are not sent until Discord is connected."
+WAITING = "Reminders are queued for Hermes to claim."
 NO_MCP = "MCP is not served: run docket clients add hermes."
 APP = "synthetic-mcp-app-4a"
 
@@ -82,6 +83,7 @@ def mcp_alive() -> bool:
     return any(thread.name == MCP for thread in threading.enumerate())
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_without_a_hermes_token_no_listener_runs(
     ready: None, doubles: Doubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -96,6 +98,7 @@ def test_without_a_hermes_token_no_listener_runs(
     assert (doubles.ports, doubles.made) == ([], [])
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_with_a_hermes_token_the_listener_runs_beside_the_api(
     ready: None,
     doubles: Doubles,
@@ -160,6 +163,7 @@ def test_an_api_that_fails_still_stops_the_listener(
     assert not mcp_alive()
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_the_mcp_app_is_built_on_the_main_thread_before_a_line_is_said(
     ready: None,
     doubles: Doubles,

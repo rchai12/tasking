@@ -13,6 +13,7 @@ from tests.loop_cases import AT, T0, ZONE, Ticker
 from tests.notifier_cases import FakeNotifier, Killed, SyntheticBug
 
 MARK = "Phase 5f given test: remove this marker when the loop records its status"
+MARK_4B = "Phase 4b given test: remove this marker"
 NY = "America/New_York"
 COLUMNS = "number, pass_at, sent, digest, reminders_failures, digest_failures, skipped"
 SOUND = (1, "2026-11-20T16:00:00.000000+00:00", 0, 0, 0, 0, "[]")
@@ -321,51 +322,56 @@ def test_the_stale_bound_is_five_minutes() -> None:
     ("found", "seconds", "lines"),
     [
         (None, 30, ["Reminder loop: no pass recorded yet"]),
-        (
+        pytest.param(
             (3, True, 0, 0, ()),
             30,
             [
                 "Reminder loop: running, last pass Fri Nov 20 11:00 EST",
-                "Reminders: ok, 3 sent",
-                "Digest: ok, sent",
+                "Reminders: ok, 3 queued",
+                "Digest: ok, queued",
             ],
+            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
-        (
+        pytest.param(
             (0, False, 0, 0, ()),
             30,
             [
                 "Reminder loop: running, last pass Fri Nov 20 11:00 EST",
-                "Reminders: ok, 0 sent",
+                "Reminders: ok, 0 queued",
                 "Digest: ok",
             ],
+            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
-        (
+        pytest.param(
             (1, False, 1, 4, ("t2", "t5")),
             30,
             [
                 "Reminder loop: running, last pass Fri Nov 20 11:00 EST",
-                "Reminders: failing for 1 pass, 1 sent",
+                "Reminders: failing for 1 pass, 1 queued",
                 "Digest: failing for 4 passes",
                 "Skipped tasks: t2, t5",
             ],
+            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
-        (
+        pytest.param(
             (0, False, 0, 0, ()),
             300,
             [
                 "Reminder loop: running, last pass Fri Nov 20 11:00 EST",
-                "Reminders: ok, 0 sent",
+                "Reminders: ok, 0 queued",
                 "Digest: ok",
             ],
+            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
-        (
+        pytest.param(
             (0, False, 2, 0, ()),
             301,
             [
                 "Reminder loop: not running, last pass Fri Nov 20 11:00 EST",
-                "Reminders: failing for 2 passes, 0 sent",
+                "Reminders: failing for 2 passes, 0 queued",
                 "Digest: ok",
             ],
+            marks=pytest.mark.xfail(reason=MARK_4B, strict=True),
         ),
     ],
     ids=["none", "all-ok", "no-digest", "failing", "five-minutes", "stale"],

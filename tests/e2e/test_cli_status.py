@@ -12,6 +12,7 @@ from tests.support import fixed_times, run
 
 MARK = "Phase 5f given test: remove this marker when the loop records its status"
 MARK_5H = "Phase 5h given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 COLUMNS = "number, pass_at, sent, digest, reminders_failures, digest_failures, skipped"
 
 
@@ -56,13 +57,14 @@ def test_status_before_any_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
     ids=["running", "stale"],
 )
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_status_prints_the_stored_row(
     monkeypatch: pytest.MonkeyPatch, now: str, first: str, problems: tuple[str, ...]
 ) -> None:
     plant((1, "2026-11-20T16:00:00.000000+00:00", 2, 0, 0, 3, '["t4"]'))
     fixed_times(monkeypatch, now)
     result = run("status")
-    stored = f"{first}\nReminders: ok, 2 sent\nDigest: failing for 3 passes\nSkipped tasks: t4\n"
+    stored = f"{first}\nReminders: ok, 2 queued\nDigest: failing for 3 passes\nSkipped tasks: t4\n"
     block = "Problems:\n" + "".join(f"{line}\n" for line in problems)
     assert (result.exit_code, result.stdout, result.stderr) == (0, stored + block, "")
 

@@ -20,6 +20,7 @@ from docket.config import get_settings
 from tests.fakes import FakeKeychain
 
 MARK = "Phase 4a given test: remove this marker"
+MARK_4B = "Phase 4b given test: remove this marker"
 TOKEN = "synthetic-hermes-token-4a"
 GUARD_PORT = 8768
 WAIT = 15.0
@@ -28,7 +29,9 @@ TOOLS = [
     "change_deadline",
     "complete_task",
     "create_task",
+    "get_status",
     "get_task",
+    "list_sends",
     "list_tasks",
     "plan_work_time",
 ]
@@ -226,7 +229,8 @@ def test_the_listener_binds_only_this_machine_and_runs_the_lifespan() -> None:
     assert listener.started is False
 
 
-def test_hermes_lists_the_seven_tools_over_http(listening: tuple[int, str]) -> None:
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
+def test_hermes_lists_the_nine_tools_over_http(listening: tuple[int, str]) -> None:
     port, token = listening
 
     async def run() -> list[str]:
@@ -260,6 +264,7 @@ def test_the_real_listener_refuses_a_request_without_the_token(
     assert answer.headers["www-authenticate"] == "Bearer"
 
 
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
 def test_a_call_carries_no_session_because_the_listener_is_stateless(
     listening: tuple[int, str],
 ) -> None:

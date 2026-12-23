@@ -12,6 +12,7 @@ from tests.fakes import FakeKeychain
 from tests.support import run
 
 MARK = "Phase 5g given test: remove this marker when docket run serves the API and the loop"
+MARK_4B = "Phase 4b given test: remove this marker"
 
 
 @pytest.fixture
@@ -22,7 +23,8 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     return calls
 
 
-def test_run_says_where_and_that_reminders_wait(
+@pytest.mark.xfail(reason=MARK_4B, strict=True)
+def test_run_says_where_and_that_reminders_are_queued(
     fake_keychain: FakeKeychain, ran: list, tmp_path: Path
 ) -> None:
     issue_token("email")
@@ -31,11 +33,13 @@ def test_run_says_where_and_that_reminders_wait(
     assert result.stdout.splitlines() == [
         "Serving on http://127.0.0.1:8767",
         "MCP is not served: run docket clients add hermes.",
-        "Reminders are not sent until Discord is connected.",
+        "Reminders are queued for Hermes to claim.",
     ]
     assert [(call["host"], call["port"]) for call in ran] == [("127.0.0.1", 8767)]
     with sqlite3.connect(tmp_path / "data" / "docket.sqlite3") as db:
-        assert db.execute("SELECT count(*) FROM loop_status").fetchone() == (0,)
+        # The loop runs with no notifier now, so the stop can arrive before or after its first
+        # pass and the row count is 0 or 1. test_service.py pins the pass itself.
+        assert db.execute("SELECT count(*) FROM loop_status").fetchone()[0] in (0, 1)
 
 
 @pytest.mark.parametrize(
