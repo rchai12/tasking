@@ -438,3 +438,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - service.run_service now creates the docket-loop Thread object unconditionally before the try block (matching prune_thread's pattern) and joins it unconditionally in finally, removing the now-dead thread-is-None branch.
 - Follow-ups:
   - None
+
+## Phase 4c: Claiming and acknowledging sends (2026-12-26)
+- Tests: 2263 -> 2302 (given 37)
+- New public names: docket.domain: CLAIM_MINUTES; docket.store: post, digest_by_id; docket.reads: send_of_post, send_of_digest, send_order; docket.sends: UNKNOWN_SEND, WRONG_KEY, SendRefused, ClaimedSend, SendState, claim_sends, acknowledge, report_failed; docket.mcp_server.server: ClaimedSendResult, ClaimListResult, SendStateResult, CLAIM_SENDS, ACKNOWLEDGE, REPORT_FAILED
+- Changed files: 16
+- Deviations:
+  - None
+- Follow-ups:
+  - Added tests/integration/test_claiming_sends_more.py to cover the digest branches of acknowledge and report_failed, which no given test exercises.

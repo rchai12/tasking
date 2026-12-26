@@ -5,15 +5,13 @@ from zoneinfo import ZoneInfo
 
 from docket import clock, ids
 from docket.deadlines import make_deadline
-from docket.domain import OPEN_STATES
+from docket.domain import CLAIM_MINUTES, OPEN_STATES
 from docket.notifier import Digest, DigestLine, Notice, Notifier, NotifierError
 from docket.reminder_plan import LATE_MINUTES, PlannedReminder, plan_reminders
 from docket.store import LoopStatus, Post, Store, StoreError, Task
 from docket.views import deadline_text, digest_heading, notice_text
 
 __all__ = ["LATE_MINUTES", "PlannedReminder", "plan_reminders", "notice_text", "digest_heading"]
-
-CLAIM_MINUTES = 5
 
 
 def send_due(store: Store, notifier: Notifier | None) -> int:

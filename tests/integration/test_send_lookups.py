@@ -54,21 +54,18 @@ def queue_digest(opened: Store, task_id: str, *, key: str, at_time: datetime) ->
         return opened.queue_digest(NOW.date(), (task_id,), key=key, at=at_time)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_post_is_found_by_its_id(store: Store) -> None:
     task_id = make_task(store, "Synthetic found notice")
     queued = queue_post(store, task_id, key="k1", at_time=ago(30))
     assert store.post("p1") == queued
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_digest_is_found_by_its_id(store: Store) -> None:
     task_id = make_task(store, "Synthetic found digest")
     queued = queue_digest(store, task_id, key="k1", at_time=ago(30))
     assert store.digest_by_id("d1") == queued
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_id_that_names_no_send_is_not_found(store: Store) -> None:
     task_id = make_task(store, "Synthetic lookup")
     queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -79,12 +76,10 @@ def test_an_id_that_names_no_send_is_not_found(store: Store) -> None:
         assert store.digest_by_id(given) is None, given
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_claim_window_is_five_minutes_and_lives_in_the_domain() -> None:
     assert domain.CLAIM_MINUTES == 5
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claim_inside_the_window_is_not_claimed_again(store: Store) -> None:
     task_id = make_task(store, "Synthetic held notice")
     queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -96,7 +91,6 @@ def test_a_claim_inside_the_window_is_not_claimed_again(store: Store) -> None:
     assert again == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claim_older_than_the_window_is_claimed_again_with_the_same_key(store: Store) -> None:
     task_id = make_task(store, "Synthetic expired notice")
     queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -107,7 +101,6 @@ def test_a_claim_older_than_the_window_is_claimed_again_with_the_same_key(store:
     assert [(post.id, post.key, post.claimed_at) for post in again] == [("p1", "k1", NOW)]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_released_claim_is_claimed_again_at_once(store: Store) -> None:
     task_id = make_task(store, "Synthetic released notice")
     queue_post(store, task_id, key="k1", at_time=ago(30))
@@ -120,7 +113,6 @@ def test_a_released_claim_is_claimed_again_at_once(store: Store) -> None:
     assert store.post("p1").sent_at is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_sent_post_is_never_claimed_again(store: Store) -> None:
     task_id = make_task(store, "Synthetic sent notice")
     queued = queue_post(store, task_id, key="k1", at_time=ago(30))

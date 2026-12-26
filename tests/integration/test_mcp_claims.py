@@ -120,7 +120,6 @@ def queued() -> list:
         return opened.queued_posts()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_it_lists_the_twelve_tools_with_the_three_send_tools(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()
@@ -148,19 +147,16 @@ def test_it_lists_the_twelve_tools_with_the_three_send_tools(ticker: Clock) -> N
         assert found[name].output_schema is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_claim_sends_answers_an_empty_queue(ticker: Clock) -> None:
     assert answer("claim_sends", {}) == {"sends": []}
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_claim_sends_carries_each_key_with_its_send(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     assert answer("claim_sends", {}) == {"sends": [CLAIMED_POST]}
     assert [post.claimed_at for post in queued()] == [NOW]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_list_sends_still_carries_no_key_after_a_claim(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     answer("claim_sends", {})
@@ -170,7 +166,6 @@ def test_list_sends_still_carries_no_key_after_a_claim(ticker: Clock) -> None:
     assert found["sends"][0]["claimed_at"] == NOW_TEXT
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_marks_a_claimed_send_sent(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     answer("claim_sends", {})
@@ -178,7 +173,6 @@ def test_acknowledge_marks_a_claimed_send_sent(ticker: Clock) -> None:
     assert queued() == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledging_the_same_send_again_changes_nothing(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     answer("claim_sends", {})
@@ -187,7 +181,6 @@ def test_acknowledging_the_same_send_again_changes_nothing(ticker: Clock) -> Non
     assert again == dict(SENT_STATE, changed=False)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_releases_the_claim(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     answer("claim_sends", {})
@@ -202,7 +195,6 @@ def test_report_failed_releases_the_claim(ticker: Clock) -> None:
     assert [(post.claimed_at, post.sent_at) for post in queued()] == [(None, None)]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_refuses_a_wrong_key(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     answer("claim_sends", {})
@@ -215,7 +207,6 @@ def test_acknowledge_refuses_a_wrong_key(ticker: Clock) -> None:
     assert [post.sent_at for post in queued()] == [None]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_refuses_an_id_that_names_no_send(ticker: Clock) -> None:
     plant_post(key=SECRET, minutes=30)
     given = {"id": "d1", "key": SECRET}

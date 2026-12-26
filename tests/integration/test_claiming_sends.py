@@ -89,12 +89,10 @@ def refused(code: str, call) -> None:
     assert raised.value.code == code
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_empty_queue_claims_nothing(store: Store) -> None:
     assert sends.claim_sends(store, zone=ZONE) == ()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_post_is_claimed_with_its_key_and_its_text(store: Store) -> None:
     task_id = make_task(store, "Synthetic claimed notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -107,7 +105,6 @@ def test_a_queued_post_is_claimed_with_its_key_and_its_text(store: Store) -> Non
     assert store.post("p1").claimed_at == NOW
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_digest_is_claimed_with_its_key_and_its_lines(store: Store) -> None:
     task_id = make_task(store, DIGEST_TITLE)
     queue_digest(store, task_id, key=SECRET, at_time=ago(40))
@@ -122,7 +119,6 @@ def test_a_queued_digest_is_claimed_with_its_key_and_its_lines(store: Store) -> 
     assert store.digest_by_id("d1").claimed_at == NOW
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_second_claim_inside_the_window_claims_nothing(store: Store) -> None:
     task_id = make_task(store, "Synthetic held notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -132,7 +128,6 @@ def test_a_second_claim_inside_the_window_claims_nothing(store: Store) -> None:
     assert sends.claim_sends(store, zone=ZONE) == ()
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claim_after_the_window_carries_the_same_key(store: Store) -> None:
     task_id = make_task(store, "Synthetic expired notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -141,7 +136,6 @@ def test_a_claim_after_the_window_carries_the_same_key(store: Store) -> None:
     assert [(found.send.id, found.key) for found in claimed] == [("p1", SECRET)]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claim_another_run_still_holds_is_left_alone(store: Store) -> None:
     task_id = make_task(store, "Synthetic busy notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -150,7 +144,6 @@ def test_a_claim_another_run_still_holds_is_left_alone(store: Store) -> None:
     assert store.post("p1").claimed_at == ago(4)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_digest_whose_tasks_all_ended_is_never_claimed(store: Store) -> None:
     task_id = make_task(store, "Synthetic emptied digest")
     queue_digest(store, task_id, key=SECRET, at_time=ago(40))
@@ -159,7 +152,6 @@ def test_a_digest_whose_tasks_all_ended_is_never_claimed(store: Store) -> None:
     assert store.digest_by_id("d1").claimed_at is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_digest_whose_task_is_not_long_enough_overdue_is_not_claimed(store: Store) -> None:
     task_id = make_fresh_task(store, "Synthetic fresh digest")
     queue_digest(store, task_id, key=SECRET, at_time=ago(40))
@@ -167,7 +159,6 @@ def test_a_digest_whose_task_is_not_long_enough_overdue_is_not_claimed(store: St
     assert store.digest_by_id("d1").claimed_at is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_claimed_sends_come_back_in_the_order_list_sends_shows(store: Store) -> None:
     task_id = make_task(store, "Synthetic mixed queue")
     queue_post(store, task_id, key=SECRET, at_time=ago(10))
@@ -177,7 +168,6 @@ def test_claimed_sends_come_back_in_the_order_list_sends_shows(store: Store) -> 
     assert (listed, claimed) == (["d1", "p1"], ["d1", "p1"])
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_marks_the_post_and_its_reminders_sent(store: Store) -> None:
     task_id = make_task(store, "Synthetic acknowledged notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -189,7 +179,6 @@ def test_acknowledge_marks_the_post_and_its_reminders_sent(store: Store) -> None
     assert [reminder.sent_at for reminder in store.reminders(task_id) if reminder.sent_at] == [NOW]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledging_a_sent_send_again_changes_nothing(store: Store) -> None:
     task_id = make_task(store, "Synthetic twice acknowledged")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -200,7 +189,6 @@ def test_acknowledging_a_sent_send_again_changes_nothing(store: Store) -> None:
     assert store.queued_posts() == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_honours_the_key_after_the_claim_expired(store: Store) -> None:
     task_id = make_task(store, "Synthetic late acknowledgement")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -210,7 +198,6 @@ def test_acknowledge_honours_the_key_after_the_claim_expired(store: Store) -> No
     assert (state.changed, state.sent_at, state.claimed_at) == (True, NOW, NOW)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_accepts_a_send_that_was_never_claimed(store: Store) -> None:
     task_id = make_task(store, "Synthetic unclaimed acknowledgement")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -218,7 +205,6 @@ def test_acknowledge_accepts_a_send_that_was_never_claimed(store: Store) -> None
     assert (state.changed, state.claimed_at, state.sent_at) == (True, None, NOW)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_refuses_a_wrong_key_and_changes_nothing(store: Store) -> None:
     task_id = make_task(store, "Synthetic wrong key")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -228,7 +214,6 @@ def test_acknowledge_refuses_a_wrong_key_and_changes_nothing(store: Store) -> No
     assert store.post("p1").sent_at is None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_acknowledge_refuses_an_id_that_names_no_send(store: Store) -> None:
     task_id = make_task(store, "Synthetic unknown send")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -236,7 +221,6 @@ def test_acknowledge_refuses_an_id_that_names_no_send(store: Store) -> None:
         refused(sends.UNKNOWN_SEND, lambda name=given: sends.acknowledge(store, name, SECRET))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_releases_the_claim_and_nothing_else(store: Store) -> None:
     task_id = make_task(store, "Synthetic released notice")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -249,7 +233,6 @@ def test_report_failed_releases_the_claim_and_nothing_else(store: Store) -> None
     assert [found.key for found in sends.claim_sends(store, zone=ZONE)] == [SECRET]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_on_a_send_no_one_claimed_changes_nothing(store: Store) -> None:
     task_id = make_task(store, "Synthetic unclaimed failure")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -257,7 +240,6 @@ def test_report_failed_on_a_send_no_one_claimed_changes_nothing(store: Store) ->
     assert (state.changed, state.claimed_at, state.sent_at) == (False, None, None)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_on_a_sent_send_changes_nothing(store: Store) -> None:
     task_id = make_task(store, "Synthetic failure after sending")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -268,7 +250,6 @@ def test_report_failed_on_a_sent_send_changes_nothing(store: Store) -> None:
     assert store.post("p1").sent_at == NOW
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_report_failed_refuses_a_wrong_key_and_keeps_the_claim(store: Store) -> None:
     task_id = make_task(store, "Synthetic failure wrong key")
     queue_post(store, task_id, key=SECRET, at_time=ago(30))
@@ -278,7 +259,6 @@ def test_report_failed_refuses_a_wrong_key_and_keeps_the_claim(store: Store) -> 
     assert store.post("p1").claimed_at == NOW
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_three_functions_read_the_clock_once(
     store: Store, monkeypatch: pytest.MonkeyPatch
 ) -> None:

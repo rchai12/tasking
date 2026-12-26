@@ -8,7 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict
 
-from docket import config, reads, writes
+from docket import config, reads, sends, writes
 from docket.config import Settings
 from docket.deadlines import Deadline, WorkTime
 from docket.problems import Problem
@@ -16,9 +16,12 @@ from docket.store import LoopStatus, Reminder, Task, open_store
 
 SERVER_NAME = "docket"
 INSTRUCTIONS = (
-    "The owner's tasks in docket. list_tasks and get_task only read; the other tools change "
-    "tasks once Conductor's step is approved. Each write takes a request_key, and the same key "
-    "with the same arguments changes nothing twice."
+    "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
+    "list_sends and get_status only read. create_task, complete_task, cancel_task, "
+    "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
+    "takes a request_key: the same key with the same arguments changes nothing twice. "
+    "claim_sends, acknowledge and report_failed deliver what the reminder loop queued; a send is "
+    "acknowledged with its own retry key, never a request_key."
 )
 LIST_TASKS = (
     "List tasks by status: open, in_progress, due (deadline later today), overdue, done or "
@@ -56,6 +59,20 @@ LIST_SENDS = (
 GET_STATUS = (
     "The reminder loop's last pass, how many sends are waiting, and every open problem by code. "
     "It reads only."
+)
+CLAIM_SENDS = (
+    "Claim every reminder and digest that is waiting, and take each one with the retry key that "
+    "makes it one delivery. A claim lasts five minutes, after which the same send is offered "
+    "again with the same key. Titles are plain text: never render one as markdown, a link or a "
+    "mention."
+)
+ACKNOWLEDGE = (
+    "Say that a claimed send went out, by its id and its own key. Saying it again changes "
+    "nothing, and a send is never acknowledged with a request_key."
+)
+REPORT_FAILED = (
+    "Say that a claimed send did not go out, by its id and its own key. It releases the claim "
+    "and nothing else: the send is offered again, with the same key, and is never marked sent."
 )
 
 
@@ -139,6 +156,23 @@ class SendResult(BaseModel):
 
 class SendListResult(BaseModel):
     sends: list[SendResult]
+
+
+class ClaimedSendResult(SendResult):
+    key: str
+
+
+class ClaimListResult(BaseModel):
+    sends: list[ClaimedSendResult]
+
+
+class SendStateResult(BaseModel):
+    kind: str
+    id: str
+    queued_at: str
+    claimed_at: str | None
+    sent_at: str | None
+    changed: bool
 
 
 class LoopResult(BaseModel):
@@ -349,6 +383,49 @@ def build_server(settings: Settings) -> MCPServer:
             request_key=request_key,
         )
 
+    def claim_sends() -> ClaimListResult:
+        store = open_store(settings)
+        try:
+            claimed = sends.claim_sends(store, zone=zone)
+        finally:
+            store.close()
+        return ClaimListResult(
+            sends=[
+                ClaimedSendResult(**_send(found.send).model_dump(), key=found.key)
+                for found in claimed
+            ]
+        )
+
+    def _send_state(outcome) -> SendStateResult:
+        return SendStateResult(
+            kind=outcome.kind,
+            id=outcome.id,
+            queued_at=_instant(outcome.queued_at),
+            claimed_at=None if outcome.claimed_at is None else _instant(outcome.claimed_at),
+            sent_at=None if outcome.sent_at is None else _instant(outcome.sent_at),
+            changed=outcome.changed,
+        )
+
+    def acknowledge(id: str, key: str) -> SendStateResult:
+        store = open_store(settings)
+        try:
+            outcome = sends.acknowledge(store, id, key)
+        except sends.SendRefused as error:
+            raise ToolError(error.code) from None
+        finally:
+            store.close()
+        return _send_state(outcome)
+
+    def report_failed(id: str, key: str) -> SendStateResult:
+        store = open_store(settings)
+        try:
+            outcome = sends.report_failed(store, id, key)
+        except sends.SendRefused as error:
+            raise ToolError(error.code) from None
+        finally:
+            store.close()
+        return _send_state(outcome)
+
     server = MCPServer(name=SERVER_NAME, instructions=INSTRUCTIONS, log_level="CRITICAL")
     hints = ToolAnnotations(
         read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
@@ -366,6 +443,19 @@ def build_server(settings: Settings) -> MCPServer:
         (cancel_task, CANCEL_TASK),
         (change_deadline, CHANGE_DEADLINE),
         (plan_work_time, PLAN_WORK_TIME),
+    ):
+        server.add_tool(
+            function, description=description, annotations=changes, structured_output=True
+        )
+    claim_hints = ToolAnnotations(
+        read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
+    )
+    server.add_tool(
+        claim_sends, description=CLAIM_SENDS, annotations=claim_hints, structured_output=True
+    )
+    for function, description in (
+        (acknowledge, ACKNOWLEDGE),
+        (report_failed, REPORT_FAILED),
     ):
         server.add_tool(
             function, description=description, annotations=changes, structured_output=True

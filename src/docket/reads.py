@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from docket import clock, domain
 from docket.problems import Problem, find_problems
-from docket.store import LoopStatus, QueuedSends, Reminder, Store, Task
+from docket.store import DailyDigest, LoopStatus, Post, QueuedSends, Reminder, Store, Task
 from docket.views import deadline_text, digest_heading, notice_text
 
 STATUSES = ("open", "in_progress", "due", "overdue", "done", "cancelled")
@@ -117,47 +117,44 @@ def _digest_lines(
     )
 
 
+def send_of_post(store: Store, post: Post, *, zone: str, now: datetime) -> QueuedSend:
+    title = store.task(post.task_id).title
+    return QueuedSend(
+        kind=POST,
+        id=post.id,
+        queued_at=post.queued_at,
+        claimed_at=post.claimed_at,
+        task_id=post.task_id,
+        title=title,
+        text=notice_text(post.kind, post.missed),
+    )
+
+
+def send_of_digest(store: Store, digest: DailyDigest, *, zone: str, now: datetime) -> QueuedSend:
+    lines = _digest_lines(store, digest.task_ids, zone=zone, now=now)
+    return QueuedSend(
+        kind=DIGEST,
+        id=digest.id,
+        queued_at=digest.queued_at,
+        claimed_at=digest.claimed_at,
+        day=digest.day,
+        heading=digest_heading(len(lines)),
+        lines=lines,
+    )
+
+
+def send_order(send: QueuedSend) -> tuple[datetime, int, int]:
+    return (send.queued_at, 0 if send.kind == DIGEST else 1, int(send.id[1:]))
+
+
 def queued_sends(store: Store, *, zone: str) -> tuple[QueuedSend, ...]:
     now = clock.now()
-    found: list[tuple[datetime, int, int, QueuedSend]] = []
-    for post in store.queued_posts():
-        title = store.task(post.task_id).title
-        found.append(
-            (
-                post.queued_at,
-                1,
-                int(post.id[1:]),
-                QueuedSend(
-                    kind=POST,
-                    id=post.id,
-                    queued_at=post.queued_at,
-                    claimed_at=post.claimed_at,
-                    task_id=post.task_id,
-                    title=title,
-                    text=notice_text(post.kind, post.missed),
-                ),
-            )
-        )
-    for digest in store.queued_digests():
-        lines = _digest_lines(store, digest.task_ids, zone=zone, now=now)
-        found.append(
-            (
-                digest.queued_at,
-                0,
-                int(digest.id[1:]),
-                QueuedSend(
-                    kind=DIGEST,
-                    id=digest.id,
-                    queued_at=digest.queued_at,
-                    claimed_at=digest.claimed_at,
-                    day=digest.day,
-                    heading=digest_heading(len(lines)),
-                    lines=lines,
-                ),
-            )
-        )
-    found.sort(key=lambda item: (item[0], item[1], item[2]))
-    return tuple(item[3] for item in found)
+    found = [send_of_post(store, post, zone=zone, now=now) for post in store.queued_posts()]
+    found += [
+        send_of_digest(store, digest, zone=zone, now=now) for digest in store.queued_digests()
+    ]
+    found.sort(key=send_order)
+    return tuple(found)
 
 
 @dataclass(frozen=True)

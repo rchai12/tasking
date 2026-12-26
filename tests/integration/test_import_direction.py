@@ -154,9 +154,7 @@ def test_the_planner_needs_no_stored_task() -> None:
         ("LATE_MINUTES", "reminder_plan"),
         ("notice_text", "views"),
         ("digest_heading", "views"),
-        pytest.param(
-            "CLAIM_MINUTES", "domain", marks=pytest.mark.xfail(reason=MARK_4C, strict=True)
-        ),
+        ("CLAIM_MINUTES", "domain"),
     ],
 )
 def test_moved_names_stay_reachable_from_reminders(name: str, home: str) -> None:

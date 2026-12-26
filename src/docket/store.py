@@ -761,6 +761,15 @@ class Store:
             return []
         return [self._post_from(row) for row in _store_posts.select_posts(self._connection, number)]
 
+    def post(self, post_id: str) -> Post | None:
+        number = _row_number("p", post_id)
+        if number is None:
+            return None
+        row = _store_posts.select_post(self._connection, number)
+        if row is None:
+            return None
+        return self._post_from(row)
+
     def _require_post(self, post_id: str) -> int:
         number = _row_number("p", post_id)
         if number is None or _store_posts.select_post(self._connection, number) is None:
@@ -912,6 +921,15 @@ class Store:
         self._require_write(at)
         number = self._require_digest(digest_id)
         _store_digests.mark_digest_sent(self._connection, number, _instant(at))
+
+    def digest_by_id(self, digest_id: str) -> DailyDigest | None:
+        number = _row_number("d", digest_id)
+        if number is None:
+            return None
+        row = _store_digests.select_digest_by_number(self._connection, number)
+        if row is None:
+            return None
+        return self._digest_from(row)
 
     def _require_digest(self, digest_id: str) -> int:
         number = _row_number("d", digest_id)
