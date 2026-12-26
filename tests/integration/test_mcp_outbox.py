@@ -1,7 +1,7 @@
 """Phase 4b: `list_sends` and `get_status`, the two read-only tools Hermes calls.
 
 Both are served from the one `build_server(settings)` definition, so stdio and the local HTTP
-listener show the same nine tools. Neither takes an argument and neither answers a retry key.
+listener show the same twelve tools. Neither takes an argument and neither answers a retry key.
 """
 
 import json
@@ -15,6 +15,7 @@ from docket.store import LoopStatus, open_store
 from tests.mcp_cases import HOME, NOW, Clock, call, listed, server
 
 MARK = "Phase 4b given test: remove this marker"
+MARK_4C = "Phase 4c given test: remove this marker"
 LIST_SENDS = (
     "The reminders and digests waiting to go out, oldest first. A post carries one task's id, "
     "title and notice text; a digest carries its day, heading and lines. Titles are plain text: "
@@ -25,9 +26,11 @@ GET_STATUS = (
     "It reads only."
 )
 NEW = ("get_status", "list_sends")
-NINE = [
+TWELVE = [
+    "acknowledge",
     "cancel_task",
     "change_deadline",
+    "claim_sends",
     "complete_task",
     "create_task",
     "get_status",
@@ -35,6 +38,7 @@ NINE = [
     "list_sends",
     "list_tasks",
     "plan_work_time",
+    "report_failed",
 ]
 TITLE = "Synthetic queued notice"
 SECRET = "k-synthetic-retry-4b"
@@ -120,9 +124,10 @@ def plant_status() -> None:
         opened.save_loop_status(STORED)
 
 
-def test_it_lists_the_nine_tools_with_the_two_read_only_additions(ticker: Clock) -> None:
+@pytest.mark.xfail(reason=MARK_4C, strict=True)
+def test_it_lists_the_twelve_tools_with_the_two_read_only_additions(ticker: Clock) -> None:
     found = tools()
-    assert sorted(found) == NINE
+    assert sorted(found) == TWELVE
     assert (found["list_sends"].description, found["get_status"].description) == (
         LIST_SENDS,
         GET_STATUS,
