@@ -22,6 +22,7 @@ from tests.fakes import FakeKeychain
 MARK = "Phase 4a given test: remove this marker"
 MARK_4B = "Phase 4b given test: remove this marker"
 MARK_4C = "Phase 4c given test: remove this marker"
+MARK_4D = "Phase 4d given test: remove this marker"
 TOKEN = "synthetic-hermes-token-4a"
 GUARD_PORT = 8768
 WAIT = 15.0
@@ -38,6 +39,7 @@ TOOLS = [
     "list_tasks",
     "plan_work_time",
     "report_failed",
+    "snooze_task",
 ]
 
 
@@ -233,7 +235,8 @@ def test_the_listener_binds_only_this_machine_and_runs_the_lifespan() -> None:
     assert listener.started is False
 
 
-def test_hermes_lists_the_twelve_tools_over_http(listening: tuple[int, str]) -> None:
+@pytest.mark.xfail(reason=MARK_4D, strict=True)
+def test_hermes_lists_the_thirteen_tools_over_http(listening: tuple[int, str]) -> None:
     port, token = listening
 
     async def run() -> list[str]:
@@ -267,6 +270,7 @@ def test_the_real_listener_refuses_a_request_without_the_token(
     assert answer.headers["www-authenticate"] == "Bearer"
 
 
+@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_a_call_carries_no_session_because_the_listener_is_stateless(
     listening: tuple[int, str],
 ) -> None:

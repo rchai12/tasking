@@ -13,13 +13,15 @@ from tests.notifier_cases import SyntheticBug
 MARK = "Phase 6e given test: remove this marker when the edit tools are built"
 MARK_4B = "Phase 4b given test: remove this marker"
 MARK_4C = "Phase 4c given test: remove this marker"
+MARK_4D = "Phase 4d given test: remove this marker"
 INSTRUCTIONS = (
     "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
     "list_sends and get_status only read. create_task, complete_task, cancel_task, "
     "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
-    "takes a request_key: the same key with the same arguments changes nothing twice. "
-    "claim_sends, acknowledge and report_failed deliver what the reminder loop queued; a send is "
-    "acknowledged with its own retry key, never a request_key."
+    "takes a request_key: the same key with the same arguments changes nothing twice. snooze_task "
+    "takes one too and only quiets a task's reminders until a time the owner asked for; it moves "
+    "no deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop "
+    "queued; a send is acknowledged with its own retry key, never a request_key."
 )
 CHANGE_DEADLINE = (
     "Set, move or remove a task's deadline, as the owner's edit does. deadline is null to "
@@ -97,6 +99,7 @@ def seed() -> None:
         core.change_state(store, "t2", "done", actor="owner")
 
 
+@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_it_lists_the_two_edit_tools_with_the_write_hints(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()
@@ -113,6 +116,7 @@ def test_it_lists_the_two_edit_tools_with_the_write_hints(ticker: Clock) -> None
         "list_tasks",
         "plan_work_time",
         "report_failed",
+        "snooze_task",
     ]
     assert (found["change_deadline"].description, found["plan_work_time"].description) == (
         CHANGE_DEADLINE,

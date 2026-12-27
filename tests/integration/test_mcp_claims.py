@@ -15,13 +15,15 @@ from docket.store import open_store
 from tests.mcp_cases import HOME, NOW, Clock, call, listed, refusal, server
 
 MARK = "Phase 4c given test: remove this marker"
+MARK_4D = "Phase 4d given test: remove this marker"
 INSTRUCTIONS = (
     "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
     "list_sends and get_status only read. create_task, complete_task, cancel_task, "
     "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
-    "takes a request_key: the same key with the same arguments changes nothing twice. "
-    "claim_sends, acknowledge and report_failed deliver what the reminder loop queued; a send is "
-    "acknowledged with its own retry key, never a request_key."
+    "takes a request_key: the same key with the same arguments changes nothing twice. snooze_task "
+    "takes one too and only quiets a task's reminders until a time the owner asked for; it moves "
+    "no deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop "
+    "queued; a send is acknowledged with its own retry key, never a request_key."
 )
 CLAIM_SENDS = (
     "Claim every reminder and digest that is waiting, and take each one with the retry key that "
@@ -38,7 +40,7 @@ REPORT_FAILED = (
     "and nothing else: the send is offered again, with the same key, and is never marked sent."
 )
 SENDS = ("acknowledge", "report_failed")
-TWELVE = [
+THIRTEEN = [
     "acknowledge",
     "cancel_task",
     "change_deadline",
@@ -51,6 +53,7 @@ TWELVE = [
     "list_tasks",
     "plan_work_time",
     "report_failed",
+    "snooze_task",
 ]
 TITLE = "Synthetic claimed notice"
 SECRET = "k-synthetic-retry-4c"
@@ -120,10 +123,11 @@ def queued() -> list:
         return opened.queued_posts()
 
 
-def test_it_lists_the_twelve_tools_with_the_three_send_tools(ticker: Clock) -> None:
+@pytest.mark.xfail(reason=MARK_4D, strict=True)
+def test_it_lists_the_thirteen_tools_with_the_three_send_tools(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()
-    assert sorted(found) == TWELVE
+    assert sorted(found) == THIRTEEN
     assert found["claim_sends"].description == CLAIM_SENDS
     assert (found["acknowledge"].description, found["report_failed"].description) == (
         ACKNOWLEDGE,
