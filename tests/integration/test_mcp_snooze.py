@@ -113,7 +113,6 @@ def seed() -> None:
         core.change_state(store, "t2", "done", actor="owner")
 
 
-@pytest.mark.xfail(reason=MARK_4E, strict=True)
 def test_it_lists_the_thirteen_tools_with_snooze_task(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()

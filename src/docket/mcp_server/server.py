@@ -1,4 +1,4 @@
-"""The docket MCP server: read tools over stdio."""
+"""The docket MCP server: the tools Hermes calls, over local HTTP or over stdio."""
 
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -16,13 +16,14 @@ from docket.store import LoopStatus, Reminder, Task, open_store
 
 SERVER_NAME = "docket"
 INSTRUCTIONS = (
-    "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
-    "list_sends and get_status only read. create_task, complete_task, cancel_task, "
-    "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
-    "takes a request_key: the same key with the same arguments changes nothing twice. snooze_task "
-    "takes one too and only quiets a task's reminders until a time the owner asked for; it moves "
-    "no deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop "
-    "queued; a send is acknowledged with its own retry key, never a request_key."
+    "The owner's tasks in docket, and the reminders waiting to go out. Hermes is the one "
+    "agent that calls these tools, and it relays what the owner approved. list_tasks, "
+    "get_task, list_sends and get_status only read. create_task, complete_task, cancel_task, "
+    "change_deadline and plan_work_time change tasks the owner has approved, and each takes a "
+    "request_key: the same key with the same arguments changes nothing twice. snooze_task "
+    "takes one too and only quiets a task's reminders until a time the owner asked for; it "
+    "moves no deadline. claim_sends, acknowledge and report_failed deliver what the reminder "
+    "loop queued; a send is acknowledged with its own retry key, never a request_key."
 )
 LIST_TASKS = (
     "List tasks by status: open, in_progress, due (deadline later today), overdue, done or "

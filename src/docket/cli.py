@@ -91,7 +91,7 @@ def serve() -> None:
 
 @mcp_app.command("serve")
 def mcp_serve() -> None:
-    """Serve the read tools to Conductor over stdio."""
+    """Serve the same tools as the HTTP listener over stdio; no client uses it today."""
     from docket.mcp_server import server
 
     try:

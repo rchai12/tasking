@@ -54,7 +54,6 @@ def test_the_server_is_named_and_logs_nothing_below_critical() -> None:
     )
 
 
-@pytest.mark.xfail(reason=MARK_4E, strict=True)
 def test_the_instructions_name_hermes_and_every_tool_the_server_lists() -> None:
     """Hermes relays the owner's approval, no retired client is named, and no tool is left out."""
     from docket.mcp_server import server as module

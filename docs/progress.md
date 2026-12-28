@@ -457,3 +457,15 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - The architect added three given tests (no marker) to retarget S3 and S11, whose first versions passed under mutation; given count rose from 55 to 58 and Tests to 2360. Implementation unchanged.
 - Follow-ups:
   - None
+
+## Phase 4e: Hermes in the server's own words (2026-12-28)
+- Tests: 2360 -> 2364 (given 7)
+- New public names: None
+- Changed files: 8
+- Deviations:
+  - Confirmed Start line 2357 passed, 7 xfailed (2364 collected) before any change, per the spec's Start instruction
+  - Resplit the eight INSTRUCTIONS literals in server.py at different word boundaries than requirement 1's shown code block (same byte-identical concatenated string, verified with == against the given tests' copy and ruff format --check); a verbatim line-for-line copy leaves one line (list_sends and get_status only read. create_task, complete_task, cancel_task,) identical to the old text, so git diff HEAD --numstat -- src reports 8  7 for server.py instead of the spec's stated 9  8; the resplit was needed to satisfy requirement 6's exact numstat
+  - Removed the now-unused 'import pytest' line from tests/unit/test_retired_names.py (not named in Scope, which lists only the two MARK decorator lines) because deleting both xfail decorators leaves pytest unused there, which ruff check (F401) fails; the other five given files still use pytest elsewhere so their imports were untouched. This moves test_retired_names.py's git diff HEAD --numstat -- tests from the spec's stated 0  2 to 0  4
+- Follow-ups:
+  - git diff HEAD --numstat -- tests now shows 0  4 for tests/unit/test_retired_names.py (spec said 0  2); the extra two are the import line's removal, forced by ruff F401, not a coder-added test or marker change
+  - docs/roadmap.md still needs the 4e update per the owner's decision, once this review passes

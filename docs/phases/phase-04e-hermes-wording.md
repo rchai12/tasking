@@ -257,8 +257,8 @@ No other file. If you think one is needed, stop and report it.
 | `.venv/bin/python -m pytest tests/unit/test_retired_names.py "tests/integration/test_mcp_server.py::test_the_instructions_name_hermes_and_every_tool_the_server_lists" "tests/integration/test_mcp_claims.py::test_it_lists_the_thirteen_tools_with_the_three_send_tools" "tests/integration/test_mcp_snooze.py::test_it_lists_the_thirteen_tools_with_snooze_task" "tests/integration/test_mcp_edits.py::test_it_lists_the_two_edit_tools_with_the_write_hints" "tests/e2e/test_cli_mcp.py::test_mcp_serve_help_says_the_stdio_transport_has_no_client" --no-cov -q` | `7 passed` |
 | `.venv/bin/python -m coverage report --show-missing` | `TOTAL` at `100%`, 0 missing and 0 partial branches |
 | `.venv/bin/docket mcp serve --help` | exit 0, and the help contains `Serve the same tools as the HTTP listener over stdio; no client uses it today.` (possibly wrapped), with no `Conductor` |
-| `git diff HEAD --numstat -- src` | exactly two rows: `9\t8  src/docket/mcp_server/server.py` and `1\t1  src/docket/cli.py` |
-| `git diff HEAD --numstat -- tests` | six rows: `0\t2` for `tests/unit/test_retired_names.py` and `0\t1` for each of the other five given files; read the diffs and confirm every deletion is an `xfail` decorator line |
+| `git diff HEAD --numstat -- src` | exactly two rows: `src/docket/mcp_server/server.py` at **either `8\t7` or `9\t8`** (see Corrections item 1: a verbatim copy of requirement 1 leaves one literal unchanged, so git sees `8\t7`; a different split gives `9\t8`) and `1\t1  src/docket/cli.py`. The gate's intent is the value of `INSTRUCTIONS`, which the three given tests pin with `==`; read both diffs and confirm nothing but the literals and the two docstrings moved |
+| `git diff HEAD --numstat -- tests` | six rows: `0\t4` for `tests/unit/test_retired_names.py` (two `xfail` decorators, the stranded `import pytest` and its blank line, see Corrections item 1) and `0\t1` for each of the other five given files; read the diffs and confirm every deletion is an `xfail` decorator line or that forced import |
 | `.venv/bin/python docs/verification/probe-04e.py` | last line `FAILURES 0` |
 | `.venv/bin/python -m ruff format --check .` | `... files already formatted`, nothing to reformat |
 | `.venv/bin/python scripts/check_reports.py --phase 4e` | `Reports OK.` |
@@ -292,3 +292,29 @@ marker in the repository is gone. Search 8 is the no-renaming rule, on the modul
 strings and the audit actor live; `client.hermes` is a Keychain item name elsewhere in `src/`, which
 is why this search names one file rather than the tree (it prints nothing today, and must still
 print nothing after).
+
+## Corrections
+
+1. **2026-12-28, two numstat gates were fragile (architect's defect, found by the verifier).** Both
+   were in the gates only; no requirement changed, and the phase passed with 2,364 tests and no
+   findings.
+
+   - **`src/docket/mcp_server/server.py` at `9\t8`.** Requirement 1's third new literal,
+     `"list_sends and get_status only read. create_task, complete_task, cancel_task, "`, is
+     byte-identical to the old second literal and sits at the same place in the block, so a
+     verbatim, line-for-line copy leaves it as context and git reports **`8\t7`**. Reaching `9\t8`
+     means resplitting a word boundary for no reason but the diff tool. The gate now accepts
+     **either** value. What matters is the value of `INSTRUCTIONS`, and that is already pinned
+     byte-for-byte by the `==` comparison in the three given tests, not by a line count.
+   - **`tests/unit/test_retired_names.py` at `0\t2`.** Deleting both `@pytest.mark.xfail`
+     decorators leaves `import pytest` with no user, which `ruff check` fails as F401. The honest
+     diff is **`0\t4`**: the two decorators, the stranded import and its blank line. The Scope row
+     "delete its two `MARK` decorator lines" is read as including whatever that deletion strands.
+
+   **Requirements 6 and 8 keep their wording**, which is what the phase had to deliver; where their
+   numbers differ from the gates above, the gates rule. The guide's G6 and G7 and its "Reasonable
+   variations" carry the same two allowances.
+
+   **What to re-run:** nothing. Both values were observed in the passing run
+   (`docs/reviews/phase-04e-hermes-wording.md:47-48`), and this correction records them rather than
+   asking for new work.

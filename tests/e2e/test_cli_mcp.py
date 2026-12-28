@@ -26,7 +26,6 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     return calls
 
 
-@pytest.mark.xfail(reason=MARK_4E, strict=True)
 def test_mcp_serve_help_says_the_stdio_transport_has_no_client() -> None:
     """The command's own help, with any help-panel borders and wrapping taken out."""
     result = run("mcp", "serve", "--help")

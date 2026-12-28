@@ -28,8 +28,8 @@ Run each from the repository root. G1 to G11 are the spec's Acceptance rows in o
 | G3 | the spec's node-id command (the seven given tests by id, `--no-cov -q`) | `7 passed` |
 | G4 | `.venv/bin/python -m coverage report --show-missing` | `TOTAL` at `100%`, 0 missing, 0 partial branches, every critical module at 100% |
 | G5 | `.venv/bin/docket mcp serve --help` | exit 0; the help contains `Serve the same tools as the HTTP listener over stdio; no client uses it today.`, possibly wrapped across lines; no `Conductor` |
-| G6 | `git diff HEAD --numstat -- src` | exactly two rows: `9\t8  src/docket/mcp_server/server.py` and `1\t1  src/docket/cli.py`. Read both diffs: the server's 8 deletions are its 7 `INSTRUCTIONS` literals plus line 1, the 9 insertions are the new 8 literals plus line 1, and the CLI's single line is the docstring at `:94` |
-| G7 | `git diff HEAD --numstat -- tests` | six rows: `0\t2` for `tests/unit/test_retired_names.py`, `0\t1` for each of the other five. Every deletion must be an `@pytest.mark.xfail(...)` line. A coder-written test, a deleted `MARK` constant or an edited literal in these files is a finding |
+| G6 | `git diff HEAD --numstat -- src` | exactly two rows: `src/docket/mcp_server/server.py` at **`8\t7` or `9\t8`**, and `1\t1  src/docket/cli.py`. A verbatim copy of requirement 1 leaves its third literal unchanged at the same position, so git reports `8\t7`; a different split reports `9\t8`. Both pass. Read both diffs: the deletions are the old `INSTRUCTIONS` literals plus line 1, the insertions the new literals plus line 1, and the CLI's single line is the docstring at `:94` |
+| G7 | `git diff HEAD --numstat -- tests` | six rows: `0\t4` for `tests/unit/test_retired_names.py`, `0\t1` for each of the other five. Every deletion must be an `@pytest.mark.xfail(...)` line, except that `test_retired_names.py` also loses `import pytest` and its blank line: with both decorators gone the import has no user and `ruff check` fails it as F401. A coder-written test, a deleted `MARK` constant or an edited literal in these files is a finding |
 | G8 | `.venv/bin/python docs/verification/probe-04e.py` | three `ok` lines, last line `FAILURES 0` |
 | G9 | `.venv/bin/python -m ruff format --check .` | nothing to reformat |
 | G10 | `.venv/bin/python scripts/check_reports.py --phase 4e` | `Reports OK.` |
@@ -39,6 +39,10 @@ G5 and the help test behind it were reasoned from Typer's rendering, not run, wh
 written: if the coder's progress entry says the help test failed after requirement 3 was applied
 verbatim, that is an architect's defect to repair (assert on the command's docstring instead), not a
 coder finding.
+
+G6 and G7 carry the spec's 2026-12-28 correction (its `## Corrections`, item 1): as first written
+they demanded `9\t8` and `0\t2`, which a verbatim copy of requirement 1 and a clean `ruff check`
+respectively cannot produce. Requirements 6 and 8 did not change; the two gates did.
 
 G6 is the gate that carries requirement 6. If the server file shows more than nine insertions, read
 every added line: a tool description, an annotation or a schema touched here is a behaviour change
@@ -115,7 +119,11 @@ Accept these; they are not findings.
 
 - Splitting the new `INSTRUCTIONS` into different segments, or at different words, as long as the
   concatenated string is byte-identical to requirement 1 and `ruff format --check` passes. The three
-  copies compare the whole string, not the lines.
+  copies compare the whole string, not the lines. This is also why G6 takes two values: a verbatim
+  copy gives `8\t7` and a resplit gives `9\t8`, and neither says anything about correctness.
+- Removing `import pytest` from `tests/unit/test_retired_names.py` along with its two decorators.
+  It is not optional: with both markers gone the import has no user and `ruff check` fails it as
+  F401, which is why G7 expects `0\t4` for that file. Removing anything else from it is a finding.
 - Keeping or deleting the now-spent `MARK_4E` and `MARK` constants in the six given files. The spec
   asks for them to stay (so requirement 8's numstat holds), but a deleted constant with a matching
   numstat row and a passing suite is cosmetic; say so in the review rather than failing the phase.
