@@ -2,7 +2,7 @@
 
 Started Nov 9, 2026 · @Richard · split into separate docs Nov 14, 2026
 
-The tasks app (the Python package `docket`) is the single source of truth for tasks, reminders and calendar sync. A task exists only after you approve it: in the email service, in Conductor, or by a keyed MCP call from Hermes relaying your decision on a proposal. It runs on the home Mac, holds no model, and reaches you through Hermes, which pulls what is due over MCP and sends it through Discord; the app never contacts Discord.
+The tasks app (the Python package `docket`) is the single source of truth for tasks, reminders and calendar sync. A task exists only after you approve it: in the email service, or by a keyed MCP call from Hermes relaying your decision on a proposal. It runs on the home Mac, holds no model, and reaches you through Hermes, which pulls what is due over MCP and sends it through Discord; the app never contacts Discord.
 
 ## Documents
 
@@ -16,7 +16,7 @@ The tasks app (the Python package `docket`) is the single source of truth for ta
 | [Testing](testing.md) | Test layers, rules and critical modules |
 | [Audit](audit.md) | Maintainability and risk review of the code as of Phase 2e (Nov 15, 2026) |
 | [Later audits](audit/) | Later reviews, newest first: [Nov 21, 2026](audit/2026-11-21-codebase-audit.md), at Phase 6a's spec |
-| [Handoffs](handoffs/) | What the [email service](handoffs/emails.md), [Conductor](handoffs/langgraph.md) and [finances](handoffs/finances.md) need to know from these decisions |
+| [Handoffs](handoffs/) | What the [email service](handoffs/emails.md) and [finances](handoffs/finances.md) need to know from these decisions |
 | [Phase conventions](phase-conventions.md) | What every phase spec and verification guide assume: starting checks, rules, acceptance, the progress entry, the verdict |
 | [phases/](phases/) | Detailed specs, one per phase |
 | `verification/` | One guide per phase (and its probe), for the second agent that checks the implementation |
@@ -32,8 +32,7 @@ The original single document is kept in [archive/](archive/Tasks,%20Scheduling%2
 | Project | Role | How it reaches the tasks app |
 | --- | --- | --- |
 | `emails` (mailroom) | Reads mail, runs its own approvals | `POST /tasks` and `POST /tasks/<id>/links` with tasks you already approved |
-| `langgraph` (Conductor) | The supervisor agent | Launches `docket mcp serve` over stdio; write tools run only after you approve the step in Conductor |
-| Hermes | An agent that talks to you through Discord | Calls the app's MCP tools over local HTTP with a Keychain token: pulls and acknowledges sends, snoozes, approves proposals |
+| Hermes | The only agent; talks to you through Discord | Calls the app's MCP tools over local HTTP with a Keychain token (client `hermes`): pulls and acknowledges sends, snoozes, approves proposals, relays your decisions. `docket mcp serve` (stdio) stays in the code with no client today |
 | `finances` | Personal finance | None; the source of the shared conventions |
 
 ## Workflow

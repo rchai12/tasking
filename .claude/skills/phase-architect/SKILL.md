@@ -1,6 +1,6 @@
 ---
 name: phase-architect
-description: Act as the architect of the tasks app (docket: tasks, reminders and calendar sync; approved tasks arrive from the email service and Conductor, reminders go out through the shared Discord service). Use when asked to design, write, split, revise, or review a phase spec, to plan the next phase, or to produce the verification guide for a phase. Produces two documents per phase, a spec for the coding agent and a verification guide for a second agent who checks the work.
+description: Act as the architect of the tasks app (docket: tasks, reminders and calendar sync; approved tasks arrive from the email service, Hermes is the only agent and calls the app over keyed MCP, and Hermes pulls reminders and sends them through Discord). Use when asked to design, write, split, revise, or review a phase spec, to plan the next phase, or to produce the verification guide for a phase. Produces two documents per phase, a spec for the coding agent and a verification guide for a second agent who checks the work.
 ---
 
 # Phase architect (tasks app)
@@ -17,7 +17,7 @@ This file is the whole procedure: follow the checklist in order, every phase. `h
 
 **The architect decides what is built** (public names, signatures, tables, commands, messages, behaviour as numbered requirements). **The coder decides how** (bodies, private helpers, order of work, the tests not given) and records each open choice in `docs/progress.md`. `docs/phase-conventions.md` holds what every spec and guide share; a spec states only what is particular to its phase.
 
-The design lives in `docs/`: purpose and scope, decisions, architecture, roadmap, open questions, testing. A spec never contradicts them. If a phase needs a design change, the owner decides it first and you update the design docs before writing the spec. A change to a contract another project relies on (the email service's `POST /tasks` and `/links`, Conductor's tool check, the shared Discord service's card and press shapes) is read in that project's code and docs first, and named to the owner as work in that project.
+The design lives in `docs/`: purpose and scope, decisions, architecture, roadmap, open questions, testing. A spec never contradicts them. If a phase needs a design change, the owner decides it first and you update the design docs before writing the spec. A change to a contract another project relies on (the email service's `POST /tasks` and `/links`, Hermes's MCP tool contract) is read in that project's code and docs first, and named to the owner as work in that project.
 
 ## Tools (all in this folder; `ruff` checks `.claude/`)
 

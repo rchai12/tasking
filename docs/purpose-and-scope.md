@@ -6,7 +6,7 @@ The tasks app is the single source of truth for tasks, reminders and calendar sy
 
 It takes tasks from three kinds of source:
 
-- **Already approved:** the email service, after its own approval checkpoints, and Conductor, after you approve the step. These become tasks at once.
+- **Already approved:** the email service, after its own approval checkpoints. These become tasks at once.
 - **Proposals:** sources that cannot ask you themselves (cameras, later). These wait for your decision, relayed by Hermes in a keyed MCP call.
 - **You directly**, from the command line.
 
@@ -18,7 +18,7 @@ It takes tasks from three kinds of source:
 - One-way writes of approved deadlines to a dedicated Google calendar
 - Live reads of every calendar that holds real events: Google, iCloud (through an EventKit helper) and Outlook
 - Reconciling the calendar before a reminder is sent
-- Read tools and approved write tools for Conductor over MCP
+- Read tools and approved write tools over MCP for Hermes, the only agent (local HTTP)
 - Proposals approved by a keyed MCP call from Hermes, for sources that cannot ask you
 
 ## Out of scope for v1

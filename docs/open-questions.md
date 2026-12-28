@@ -22,5 +22,5 @@
 - [x] **Late backoff.** 30 minutes twice, hourly 3 times, every 4 hours twice, then the daily digest.
 - [x] **Time block.** A dated task gets a due-date event only; a work time only when you plan one.
 - [x] **Email approvals.** The email service's approval is final; the tasks app does not ask again.
-- [x] **Agent approvals.** Approving the Conductor step is final.
+- [x] **Hermes approvals.** Hermes relays your decision in a keyed MCP call, and that call is final. The app cannot verify who Hermes's user is (changed 2026-12-28: Conductor is retired).
 - [x] **Discord.** None in the app (changed 2026-12-22): Hermes pulls over MCP and sends through Discord itself.
