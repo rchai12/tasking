@@ -1,4 +1,4 @@
-"""Phase 6a: the MCP server's names, hints and schemas, as Conductor's tool check reads them."""
+"""Phase 6a: the MCP server's names, hints and schemas, as Hermes's tool check reads them."""
 
 import importlib.util
 
@@ -11,6 +11,7 @@ LIST_TASKS = (
     "cancelled. Up to 50 a page; pass next_after back as after for the next page."
 )
 GET_TASK = "One task by id, with its sent and pending reminders."
+MARK_4E = "Phase 4e given test: remove this marker"
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +20,7 @@ def home(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def joined(schema: dict, defs: dict) -> str:
-    """A property's JSON types, sorted and joined with |, as Conductor's tool check joins them."""
+    """A property's JSON types, sorted and joined with |, as Hermes's tool check joins them."""
     if "$ref" in schema:
         return joined(defs[schema["$ref"].rsplit("/", 1)[-1]], defs)
     if "anyOf" in schema:
@@ -51,6 +52,17 @@ def test_the_server_is_named_and_logs_nothing_below_critical() -> None:
         module.INSTRUCTIONS,
         "CRITICAL",
     )
+
+
+@pytest.mark.xfail(reason=MARK_4E, strict=True)
+def test_the_instructions_name_hermes_and_every_tool_the_server_lists() -> None:
+    """Hermes relays the owner's approval, no retired client is named, and no tool is left out."""
+    from docket.mcp_server import server as module
+
+    text = module.INSTRUCTIONS
+    assert "Hermes" in text
+    assert "conductor" not in text.lower()
+    assert [name for name in sorted(tools()) if name not in text] == []
 
 
 def test_the_two_read_tools_are_read_only() -> None:

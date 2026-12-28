@@ -16,14 +16,16 @@ from tests.mcp_cases import HOME, NOW, Clock, call, listed, refusal, server
 
 MARK = "Phase 4c given test: remove this marker"
 MARK_4D = "Phase 4d given test: remove this marker"
+MARK_4E = "Phase 4e given test: remove this marker"
 INSTRUCTIONS = (
-    "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
+    "The owner's tasks in docket, and the reminders waiting to go out. Hermes is the one agent "
+    "that calls these tools, and it relays what the owner approved. list_tasks, get_task, "
     "list_sends and get_status only read. create_task, complete_task, cancel_task, "
-    "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
-    "takes a request_key: the same key with the same arguments changes nothing twice. snooze_task "
-    "takes one too and only quiets a task's reminders until a time the owner asked for; it moves "
-    "no deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop "
-    "queued; a send is acknowledged with its own retry key, never a request_key."
+    "change_deadline and plan_work_time change tasks the owner has approved, and each takes a "
+    "request_key: the same key with the same arguments changes nothing twice. snooze_task takes "
+    "one too and only quiets a task's reminders until a time the owner asked for; it moves no "
+    "deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop queued; "
+    "a send is acknowledged with its own retry key, never a request_key."
 )
 CLAIM_SENDS = (
     "Claim every reminder and digest that is waiting, and take each one with the retry key that "
@@ -123,6 +125,7 @@ def queued() -> list:
         return opened.queued_posts()
 
 
+@pytest.mark.xfail(reason=MARK_4E, strict=True)
 def test_it_lists_the_thirteen_tools_with_the_three_send_tools(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()

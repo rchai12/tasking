@@ -9,6 +9,9 @@ from keyring.errors import KeyringError
 from tests.fakes import FakeKeychain
 from tests.support import run
 
+MARK_4E = "Phase 4e given test: remove this marker"
+HELP = "Serve the same tools as the HTTP listener over stdio; no client uses it today."
+
 
 @pytest.fixture
 def ran(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
@@ -21,6 +24,16 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
 
     monkeypatch.setattr(MCPServer, "run", record)
     return calls
+
+
+@pytest.mark.xfail(reason=MARK_4E, strict=True)
+def test_mcp_serve_help_says_the_stdio_transport_has_no_client() -> None:
+    """The command's own help, with any help-panel borders and wrapping taken out."""
+    result = run("mcp", "serve", "--help")
+    shown = " ".join(result.stdout.replace("│", " ").split())
+    assert result.exit_code == 0
+    assert HELP in shown
+    assert "conductor" not in shown.lower()
 
 
 def test_mcp_serve_runs_the_tools_on_stdio(ran: list, monkeypatch: pytest.MonkeyPatch) -> None:
