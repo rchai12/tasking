@@ -515,6 +515,7 @@ class Store:
         *,
         at: datetime,
         kinds: Collection[str] | None = None,
+        before: datetime | None = None,
     ) -> None:
         self._require_write(at)
         number = self._require_task(task_id)
@@ -524,7 +525,13 @@ class Store:
                 raise StoreError("invalid reminder kind")
         if not selected:
             return
-        _store_reminders.void_reminders(self._connection, number, _instant(at), selected)
+        _store_reminders.void_reminders(
+            self._connection,
+            number,
+            _instant(at),
+            selected,
+            None if before is None else _instant(before),
+        )
 
     def reminders(self, task_id: str) -> list[Reminder]:
         number = _row_number("t", task_id)

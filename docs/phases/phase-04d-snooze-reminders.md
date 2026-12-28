@@ -8,7 +8,7 @@ Sections: `core`. The `tooling` section runs in the full check.
 
 Follow `docs/phase-conventions.md`. N is **2302**, the tests Phase 4c left passing (review `docs/reviews/phase-04c-claim-and-acknowledge.md`, line 4). This phase's five re-pins all convert a test that passes today; none adds a parametrize case, so N is 4c's count unchanged.
 
-Start: `.venv/bin/python -m pytest --no-cov -q` must show `2297 passed, 60 xfailed`, 0 failed. Both new given test files import cleanly against today's code, so **nothing is ignored**: 2302 − 5 converted = 2297 passing, and 5 converted + 55 given = 60 xfailed. `passed + xfailed` is **2357**, which is also the count the finished phase must reach. The architect could not run pytest (no shell): if the split differs, the sum must still be 2357 with 0 failed, and you report the real split in your progress entry as a deviation.
+Start: `.venv/bin/python -m pytest --no-cov -q` must show `2297 passed, 60 xfailed`, 0 failed. Both new given test files import cleanly against today's code, so **nothing is ignored**: 2302 − 5 converted = 2297 passing, and 5 converted + 55 given = 60 xfailed. `passed + xfailed` is **2357**, which was also the count the finished phase first reached; Corrections item 2 then added three tests, so the floor is now 2360. The architect could not run pytest (no shell): if the split differs, the sum must still be 2357 with 0 failed, and you report the real split in your progress entry as a deviation.
 
 ## Facts
 
@@ -158,7 +158,7 @@ The given tests check that:
 - a reminder already queued for Hermes is snoozed too, and the notice queued for it is no longer claimable;
 - the server lists **thirteen** tools with requirement 10's instructions, requirement 9's description and the write hints; the input schema is `{id, request_key, minutes: integer|null, until: null|object}` requiring only `id` and `request_key`; `snooze_task` answers the task unchanged with `changed`, a retry answers `changed` false, `get_task` shows the one reminder the snooze planned and the same deadline; and ten refusals come back as `Error executing tool snooze_task: <code>`.
 
-Given test count: **55**. Every one of them fails against today's code, so both files are collected by the Start command and counted among its 60 xfailed.
+Given test count: **55** as first committed, every one of them failing against the code of the day, so both files were collected by the Start command and counted among its 60 xfailed. **Corrections item 2 adds three more to `test_snoozing.py`, making 58**; those three carry no marker, because they were written after the code existed.
 
 ## Tests to write
 
@@ -218,8 +218,8 @@ None are required: the given tests and the probe cover requirements 1 to 12 and 
 | Command | Must show |
 |---|---|
 | the Start command above (before you start) | `2297 passed, 60 xfailed`, or any split whose `passed + xfailed` is 2357 with 0 failed |
-| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2357 passed (N 2302 + 55 given), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
-| `.venv/bin/python -m pytest tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py --no-cov -q` | `55 passed` |
+| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2360 passed (N 2302 + 55 given + the 3 of Corrections item 2), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
+| `.venv/bin/python -m pytest tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py --no-cov -q` | `58 passed` |
 | `.venv/bin/python -m coverage report --include=src/docket/core.py,src/docket/writes.py,src/docket/views.py,src/docket/domain.py,src/docket/store.py,src/docket/_store_reminders.py,src/docket/mcp_server/server.py --fail-under=100`, right after `check.py` | exit 0, `TOTAL` at `100%` |
 | `.venv/bin/python docs/verification/probe-04d.py` | every line ends in `ok`; last line `FAILURES 0` |
 | `grep -c "^## Phase 4d: " docs/progress.md` | `1` |
@@ -228,7 +228,7 @@ None are required: the given tests and the probe cover requirements 1 to 12 and 
 | `git diff HEAD --stat -- docs/verification/probe-04a.py docs/verification/probe-04b.py docs/verification/probe-04c.py docs/verification/probe-05g.py tests/fakes.py tests/support.py tests/conftest.py tests/sections.toml tests/mcp_cases.py tests/notifier_cases.py tests/unit/test_refusal_sentences.py tests/integration/test_mcp_server.py tests/integration/test_mcp_writes.py tests/integration/test_import_direction.py tests/integration/test_claiming_sends.py tests/integration/test_send_lookups.py docs/reviews AGENTS.md docs/decisions.md docs/roadmap.md pyproject.toml scripts/check.py scripts/critical_modules.txt src/docket/schema.py src/docket/config.py src/docket/problems.py src/docket/reads.py src/docket/sends.py src/docket/reminders.py src/docket/reminder_plan.py src/docket/cli.py src/docket/mcp_http.py src/docket/service.py src/docket/web.py src/docket/intake.py src/docket/deadlines.py src/docket/parsing.py` | no output |
 | `git diff HEAD --numstat -- docs/architecture.md` | `2	2`: the two lines of requirement 11 and nothing else. Read the diff |
 | `git diff HEAD --numstat -- src/docket/views.py` | `1	0`: requirement 2's one sentence |
-| `git diff HEAD --numstat -- tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py` | `0	29` and `0	6` for those files, in that order |
+| `git diff HEAD --numstat -- tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py` | `42	29` and `0	6` for those files, in that order. The 29 and the 6 are your deleted markers; the 42 insertions are the architect's three tests of Corrections item 2, committed after you started. Read the diff: those three functions and nothing else of yours may appear |
 | `git diff HEAD --numstat -- tests/integration/test_mcp_outbox.py tests/integration/test_mcp_http.py tests/integration/test_mcp_edits.py tests/integration/test_mcp_claims.py` | `0	1`, `0	2`, `0	1` and `0	1` for those files, in that order |
 | `git status --short` | only the Scope paths |
 
@@ -242,13 +242,36 @@ git grep --untracked -n -E 'print\(|logging|logger|warnings\.warn' -- src ':!src
 git grep --untracked -n -E 'datetime\.now|datetime\.utcnow|date\.today|time\.time\(|from docket\.(clock|ids) import' -- src ':!src/docket/clock.py'
 git grep --untracked -n -E 'pragma: no cover|noqa' -- src/docket/core.py src/docket/writes.py src/docket/views.py src/docket/domain.py src/docket/store.py src/docket/_store_reminders.py src/docket/mcp_server/server.py
 git grep --untracked -n -E '^[[:space:]]+(from|import) docket' -- src/docket/core.py src/docket/writes.py src/docket/views.py src/docket/domain.py src/docket/store.py src/docket/_store_reminders.py src/docket/mcp_server/server.py
-git grep --untracked -n -E 'DOCKET_SNOOZE|snooze_minutes' -- src docs/architecture.md
+git grep --untracked -n -E 'DOCKET_SNOOZE|snooze_minutes' -- src
 git grep --untracked -n -E 'SNOOZE_MINUTES_(MIN|MAX)' -- src ':!src/docket/domain.py' ':!src/docket/core.py'
 git grep --untracked -n -E 'ALTER TABLE|CREATE TABLE|MIGRATION_9|SCHEMA_VERSION =' -- src ':!src/docket/schema.py'
 git grep --untracked -n -E '"snooze"|snooze' -- src/docket/schema.py src/docket/domain.py src/docket/problems.py src/docket/config.py
 git grep --untracked -n -E 'ids\.new_id|append_audit|update_task|_persist_plan|plan_reminders' -- src/docket/writes.py src/docket/mcp_server/server.py
 git grep --untracked -n -E 'void_reminders|insert_reminders' -- src ':!src/docket/core.py' ':!src/docket/store.py' ':!src/docket/_store_reminders.py'
 git grep --untracked -n -E 'Discord|discord' -- src
+git grep --untracked -n -E 'moves only the next reminder|moves the next reminder only' -- docs/architecture.md
 ```
 
-Q6 pins that no setting is introduced and that the corrected architecture note no longer names `DOCKET_SNOOZE_MINUTES`; it is case-sensitive on purpose, so the new `SNOOZE_MINUTES_MIN`/`MAX` constants do not match it. Q7 pins that those two constants are read only by `core.py`: no thin layer, no store file and no description re-derives the bounds. Q9 pins that no reminder kind, audit action, problem code or setting was added for the snooze. Q10 pins that the snooze writes no audit row and re-plans nothing from the thin layers, and Q11 that only `core` and the store touch reminder rows.
+Q6 pins that **no snooze setting is introduced in the code**. It searches `src` only, and it is case-sensitive on purpose, so the new `SNOOZE_MINUTES_MIN`/`MAX` constants do not match it while a `DOCKET_SNOOZE_MINUTES` setting or a `settings.snooze_minutes` field would. It must not be pointed at `docs/architecture.md`: requirement 11's mandated text names `DOCKET_SNOOZE_MINUTES` in order to say that no such setting exists, so the document is checked by Q13 instead, on the stale wording that must not survive. Q7 pins that those two constants are read only by `core.py`: no thin layer, no store file and no description re-derives the bounds. Q13 pins that neither stale claim is left in `docs/architecture.md`: the bullet's "Snooze moves only the next reminder" and the tool table's "moves the next reminder only" (requirement 11).
+
+## Corrections
+
+1. **2026-12-28, search 6 contradicted requirement 11 (architect's defect, found by the coder).** As first written, search 6 was `git grep --untracked -n -E 'DOCKET_SNOOZE|snooze_minutes' -- src docs/architecture.md` and had to print nothing — but requirement 11's verbatim replacement for `docs/architecture.md:195` ends "and there is no `DOCKET_SNOOZE_MINUTES` setting (Phase 4d)", which the literal `DOCKET_SNOOZE` matches. The two could not both be satisfied, and the coder was right to apply requirement 11 as written and stop rather than edit the mandated sentence to pass a search.
+
+   **Requirement 11 is unchanged.** Search 6 now covers `src` only, and a new **search 13**, `git grep --untracked -n -E 'moves only the next reminder|moves the next reminder only' -- docs/architecture.md`, carries the other half of the intent: the stale claims the phase exists to remove. Both still print nothing. The searches are therefore Q1 to Q13, and the guide's Q6 row, its new Q13 row and its notes match.
+
+   **What to re-run:** the two corrected searches above, and `.venv/bin/python scripts/check_reports.py --phase 4d`. Nothing else changed, so the gates, the probe and the spot checks stand as they ran. Update your existing `## Phase 4d:` entry in `docs/progress.md` in place — do not add a second one — by deleting its `Stopped:` follow-up line, since the stop is resolved; keep the counts and changed-file numbers as they are, and record this correction as a deviation line if you wish.
+
+2. **2026-12-28, spot checks S3 and S11 did not bite (architect's defect, found by the coder's run).** Both mutations passed, so two requirements had no deciding test. The implementation is correct and unchanged; the gap was in the tests.
+
+   - **S3** mutates the in-memory filter of `snooze_reminders_once` (`src/docket/core.py:417`) from `fire_at < target` to `<=`. That list decides only `changed` (`:419`) and the replacement's kind (`:422`); the voiding itself is `store.void_reminders(..., before=target)` (`:421`), whose own `AND fire_at < ?` the mutation never touches. `test_a_reminder_exactly_at_the_instant_is_left_to_fire` reads the **voided rows back from the store**, so it cannot see the change. It stays as a check of requirement 7.3's SQL half, which is what S19 mutates, and two new tests cover the in-memory half.
+   - **S11** adds `store.update_task(task_id, at=at)`. `test_a_snooze_moves_no_deadline_no_work_time_and_writes_no_audit_row` freezes `clock.now()` at `NOW` for both the create and the snooze, so the mutation rewrites `updated_at` with the identical instant and nothing is observable. A third new test runs the snooze at a different instant.
+
+   **Three tests are added to `tests/integration/test_snoozing.py`**, with no `xfail` marker, since the code they describe exists:
+   - `test_a_reminder_exactly_at_the_target_is_not_counted_as_replaced` — a deadline 120 minutes out, snoozed by 120, so the `due` row sits **exactly** at the target while the last strictly-earlier row is the `before` at +60. Correct code plants a **`before`** at +120; under `<=` the `due` row joins the list, becomes the latest of it, and a **`due`** is planted instead. The test reads the newest row (`store.reminders(task_id)[-1]`), which is tie-proof where two rows share an instant.
+   - `test_a_snooze_to_the_one_reminder_ahead_of_it_changes_nothing` — the same task snoozed by 60, straight onto its only candidate. Correct code finds nothing strictly earlier and answers `changed` false, writing no row; under `<=` it answers true, plants a row and voids nothing (the SQL is still strict), so the first assertion fails.
+   - `test_a_snooze_at_a_later_clock_still_moves_no_task_row` — the clock is moved to `NOW + 10` before the snooze, as the replay test already moves it, and the stored task must still equal the one read before. Under S11's mutation `updated_at` becomes `NOW + 10` and the comparison fails. It also re-decides S10 at a second clock.
+
+   **New counts:** 58 given tests (43 in `test_snoozing.py`, 15 in `test_mcp_snooze.py`), the `check.py` floor at least 2360 (2357 + 3), and `git diff HEAD --numstat -- tests/integration/test_snoozing.py` now `42	29`. Requirement 13's marker arithmetic is unchanged: the three tests carry none, so there are still 40 markers to delete and they are all gone.
+
+   **What to re-run:** `.venv/bin/python scripts/check.py --first core` (at least 2360), the given-files command (`58 passed`), and the two numstat rows. The guide's S3 and S11 rows now name these tests; everything else, including the probe and the other eighteen spot checks, stands as it ran. Q9 pins that no reminder kind, audit action, problem code or setting was added for the snooze. Q10 pins that the snooze writes no audit row and re-plans nothing from the thin layers, and Q11 that only `core` and the store touch reminder rows.

@@ -126,7 +126,6 @@ def plant_status() -> None:
         opened.save_loop_status(STORED)
 
 
-@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_it_lists_the_thirteen_tools_with_the_two_read_only_additions(ticker: Clock) -> None:
     found = tools()
     assert sorted(found) == THIRTEEN

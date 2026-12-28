@@ -29,13 +29,16 @@ def void_reminders(
     task: int,
     at: str,
     kinds: tuple[str, ...],
+    before: str | None = None,
 ) -> None:
     marks = ", ".join("?" for _ in kinds)
+    clause = "" if before is None else " AND fire_at < ?"
+    params = (at, task, *kinds) if before is None else (at, task, *kinds, before)
     connection.execute(
         "UPDATE reminders SET voided_at = ? "
         "WHERE task = ? AND sent_at IS NULL AND voided_at IS NULL "
-        f"AND kind IN ({marks})",
-        (at, task, *kinds),
+        f"AND kind IN ({marks}){clause}",
+        params,
     )
 
 

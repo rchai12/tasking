@@ -84,12 +84,10 @@ def refused(code: str, call) -> None:
     assert raised.value.code == code
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_bounds_are_five_minutes_and_a_day_and_live_in_the_domain() -> None:
     assert (domain.SNOOZE_MINUTES_MIN, domain.SNOOZE_MINUTES_MAX) == (5, 1440)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_snooze_voids_the_reminders_due_before_it_and_plans_one(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     assert snooze(store, task_id, minutes=90).changed is True
@@ -106,7 +104,6 @@ def test_a_snooze_voids_the_reminders_due_before_it_and_plans_one(store: Store) 
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_replacement_keeps_the_kind_of_the_last_reminder_it_replaced(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     assert snooze(store, task_id, minutes=200).changed is True
@@ -120,7 +117,6 @@ def test_the_replacement_keeps_the_kind_of_the_last_reminder_it_replaced(store: 
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_reminders_after_the_snooze_are_left_exactly_as_they_were(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     kept = [row for row in store.reminders(task_id) if row.fire_at > after(200)]
@@ -128,7 +124,6 @@ def test_the_reminders_after_the_snooze_are_left_exactly_as_they_were(store: Sto
     assert [row for row in store.reminders(task_id) if row.fire_at > after(200)] == kept
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_voided_reminder_keeps_its_kind_and_its_time(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     snooze(store, task_id, minutes=90)
@@ -138,7 +133,6 @@ def test_a_voided_reminder_keeps_its_kind_and_its_time(store: Store) -> None:
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_reminder_exactly_at_the_instant_is_left_to_fire(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     snooze(store, task_id, minutes=90)
@@ -150,7 +144,6 @@ def test_a_reminder_exactly_at_the_instant_is_left_to_fire(store: Store) -> None
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_exactly_one_reminder_is_due_at_the_instant_the_snooze_names(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     snooze(store, task_id, minutes=120)
@@ -158,14 +151,12 @@ def test_exactly_one_reminder_is_due_at_the_instant_the_snooze_names(store: Stor
     assert [(row.kind, row.fire_at) for row in due] == [("late", after(120))]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_shortest_delay_the_domain_allows_is_accepted(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     assert snooze(store, task_id, minutes=domain.SNOOZE_MINUTES_MIN).changed is True
     assert pending(store, task_id)[0] == ("late", after(5))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_whole_day_is_accepted_and_quiets_every_reminder(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     assert snooze(store, task_id, minutes=domain.SNOOZE_MINUTES_MAX).changed is True
@@ -173,21 +164,18 @@ def test_a_whole_day_is_accepted_and_quiets_every_reminder(store: Store) -> None
 
 
 @pytest.mark.parametrize("minutes", [4, 1441], ids=["a-minute-short", "a-minute-too-far"])
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_delay_outside_the_bounds_is_refused(store: Store, minutes: int) -> None:
     task_id = make_task(store, minutes=-30)
     refused("invalid_snooze", lambda: snooze(store, task_id, minutes=minutes))
     assert pending(store, task_id)[0] == ("due", after(-30))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_instant_in_the_deadline_shape_is_accepted(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     assert snooze(store, task_id, until=instant("2026-11-20 17:30")).changed is True
     assert pending(store, task_id)[0] == ("before", after(90))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_instant_with_no_time_is_five_in_the_afternoon(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     assert snooze(store, task_id, until=instant("2026-11-20")).changed is True
@@ -201,7 +189,6 @@ def test_an_instant_with_no_time_is_five_in_the_afternoon(store: Store) -> None:
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_instant_is_read_in_the_zone_it_names(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     assert snooze(store, task_id, until=instant("2026-11-20 12:00", HOME)).changed is True
@@ -213,7 +200,6 @@ def test_an_instant_is_read_in_the_zone_it_names(store: Store) -> None:
     ["2026-11-20 15:00", "2026-11-22 16:00"],
     ids=["already-past", "two-days-away"],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_instant_outside_the_bounds_is_refused(store: Store, text: str) -> None:
     task_id = make_task(store, minutes=-30)
     refused("invalid_snooze", lambda: snooze(store, task_id, until=instant(text)))
@@ -225,7 +211,6 @@ def test_an_instant_outside_the_bounds_is_refused(store: Store, text: str) -> No
     [(60, instant("2026-11-20 18:00")), (None, None)],
     ids=["both", "neither"],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_exactly_one_of_minutes_and_an_instant_is_required(
     store: Store,
     minutes: object,
@@ -237,7 +222,6 @@ def test_exactly_one_of_minutes_and_an_instant_is_required(
 
 
 @pytest.mark.parametrize("minutes", ["60", True, 60.0], ids=["text", "a-flag", "a-fraction"])
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_minutes_that_are_not_a_whole_number_are_refused(store: Store, minutes: object) -> None:
     task_id = make_task(store, minutes=-30)
     refused("invalid_snooze", lambda: snooze(store, task_id, minutes=minutes))
@@ -255,14 +239,12 @@ def test_minutes_that_are_not_a_whole_number_are_refused(store: Store, minutes: 
     ],
     ids=["no-such-day", "unknown-zone", "an-extra-key", "a-missing-key", "not-a-mapping"],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_instant_that_is_not_the_deadline_shape_is_refused(store: Store, until: object) -> None:
     task_id = make_task(store, minutes=-30)
     refused("invalid_snooze", lambda: snooze(store, task_id, until=until))
     assert pending(store, task_id)[0] == ("due", after(-30))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_task_that_has_ended_is_refused(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     core.change_state(store, task_id, "done", actor="owner")
@@ -270,13 +252,11 @@ def test_a_task_that_has_ended_is_refused(store: Store) -> None:
 
 
 @pytest.mark.parametrize("task_id", ["t99", None], ids=["beyond-every-id", "not-text"])
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_an_unknown_task_is_refused(store: Store, task_id: object) -> None:
     make_task(store, minutes=-30)
     refused("unknown_task", lambda: snooze(store, task_id, minutes=60))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_snooze_with_nothing_due_before_it_changes_nothing(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     rows = store.reminders(task_id)
@@ -285,7 +265,6 @@ def test_a_snooze_with_nothing_due_before_it_changes_nothing(store: Store) -> No
     assert store.request_key("agent", KEY) is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_same_key_and_the_same_request_answers_the_first_answer(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     assert snooze(store, task_id, minutes=90).changed is True
@@ -294,7 +273,6 @@ def test_the_same_key_and_the_same_request_answers_the_first_answer(store: Store
     assert store.reminders(task_id) == rows
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_same_key_with_a_different_request_is_refused(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     snooze(store, task_id, minutes=90)
@@ -306,7 +284,6 @@ def test_the_same_key_with_a_different_request_is_refused(store: Store) -> None:
     )
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_replay_is_honoured_after_the_instant_has_passed(
     store: Store,
     monkeypatch: pytest.MonkeyPatch,
@@ -318,7 +295,6 @@ def test_a_replay_is_honoured_after_the_instant_has_passed(
     assert snooze(store, task_id, until=until).changed is False
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_snooze_moves_no_deadline_no_work_time_and_writes_no_audit_row(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     before = store.task(task_id)
@@ -327,7 +303,6 @@ def test_a_snooze_moves_no_deadline_no_work_time_and_writes_no_audit_row(store: 
     assert [(row.action, row.actor) for row in store.audit(task_id)] == [("create", "owner")]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_snooze_reads_the_clock_once(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = make_task(store, minutes=120)
     ticker = Ticker()
@@ -336,7 +311,6 @@ def test_a_snooze_reads_the_clock_once(store: Store, monkeypatch: pytest.MonkeyP
     assert ticker.reads == 1
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_core_call_refuses_a_client_it_does_not_know(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     with pytest.raises(core.CoreError) as raised:
@@ -356,7 +330,6 @@ def test_the_core_call_refuses_a_client_it_does_not_know(store: Store) -> None:
     ["60", datetime(2026, 11, 20, 18, 0)],
     ids=["text", "a-naive-instant"],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_core_call_refuses_a_wait_that_is_not_minutes_or_a_utc_instant(
     store: Store,
     wait: object,
@@ -374,13 +347,11 @@ def test_the_core_call_refuses_a_wait_that_is_not_minutes_or_a_utc_instant(
     assert raised.value.code == "invalid_snooze"
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_request_key_that_is_not_one_to_two_hundred_characters_is_refused(store: Store) -> None:
     task_id = make_task(store, minutes=120)
     refused("invalid_key", lambda: snooze(store, task_id, minutes=90, key=""))
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_reminder_already_queued_for_hermes_is_snoozed_too(store: Store) -> None:
     task_id = make_task(store, minutes=-30)
     queued = [row for row in store.reminders(task_id) if row.fire_at <= NOW]
@@ -395,3 +366,45 @@ def test_a_reminder_already_queued_for_hermes_is_snoozed_too(store: Store) -> No
         )
     assert snooze(store, task_id, minutes=60).changed is True
     assert sends.claim_sends(store, zone=ZONE) == ()
+
+
+def test_a_reminder_exactly_at_the_target_is_not_counted_as_replaced(store: Store) -> None:
+    """The row at the target decides neither the replacement's kind nor `changed`.
+
+    The deadline row sits exactly at the target and is a `due`, while the last reminder strictly
+    earlier than it is the `before` an hour ahead. So the one planted row's kind says which
+    comparison chose it, whatever the store went on to void.
+    """
+    task_id = make_task(store, minutes=120)
+    assert snooze(store, task_id, minutes=120).changed is True
+    planted = store.reminders(task_id)[-1]
+    assert (planted.kind, planted.fire_at, planted.voided_at, planted.sent_at) == (
+        "before",
+        after(120),
+        None,
+        None,
+    )
+    voided = [row for row in store.reminders(task_id) if row.voided_at is not None]
+    assert [(row.kind, row.fire_at) for row in voided] == [("before", after(60))]
+
+
+def test_a_snooze_to_the_one_reminder_ahead_of_it_changes_nothing(store: Store) -> None:
+    """Nothing is strictly earlier than the target, so there is nothing to replace at all."""
+    task_id = make_task(store, minutes=120)
+    rows = store.reminders(task_id)
+    assert snooze(store, task_id, minutes=60).changed is False
+    assert store.reminders(task_id) == rows
+
+
+def test_a_snooze_at_a_later_clock_still_moves_no_task_row(
+    store: Store,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The task row and its audit stand still even when the snooze runs at another instant."""
+    task_id = make_task(store, minutes=120)
+    before = store.task(task_id)
+    monkeypatch.setattr(clock, "now", lambda: after(10))
+    assert snooze(store, task_id, minutes=90).changed is True
+    assert store.task(task_id) == before
+    assert [(row.action, row.actor) for row in store.audit(task_id)] == [("create", "owner")]
+    assert pending(store, task_id)[0] == ("before", after(100))

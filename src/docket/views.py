@@ -138,6 +138,7 @@ _REFUSALS = {
     "key_reused": "That request key was already used for a different request.",
     "invalid_deadline": "That is not a valid deadline.",
     "invalid_work": "That is not a valid work time.",
+    "invalid_snooze": "A snooze is 5 minutes to 24 hours from now.",
 }
 
 _VERBS = {"start": "Started", "done": "Done", "cancel": "Cancelled", "reopen": "Reopened"}

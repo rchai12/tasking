@@ -19,9 +19,10 @@ INSTRUCTIONS = (
     "The owner's tasks in docket, and the reminders waiting to go out. list_tasks, get_task, "
     "list_sends and get_status only read. create_task, complete_task, cancel_task, "
     "change_deadline and plan_work_time change tasks once Conductor's step is approved, and each "
-    "takes a request_key: the same key with the same arguments changes nothing twice. "
-    "claim_sends, acknowledge and report_failed deliver what the reminder loop queued; a send is "
-    "acknowledged with its own retry key, never a request_key."
+    "takes a request_key: the same key with the same arguments changes nothing twice. snooze_task "
+    "takes one too and only quiets a task's reminders until a time the owner asked for; it moves "
+    "no deadline. claim_sends, acknowledge and report_failed deliver what the reminder loop "
+    "queued; a send is acknowledged with its own retry key, never a request_key."
 )
 LIST_TASKS = (
     "List tasks by status: open, in_progress, due (deadline later today), overdue, done or "
@@ -73,6 +74,13 @@ ACKNOWLEDGE = (
 REPORT_FAILED = (
     "Say that a claimed send did not go out, by its id and its own key. It releases the claim "
     "and nothing else: the send is offered again, with the same key, and is never marked sent."
+)
+SNOOZE_TASK = (
+    "Quiet a task's reminders until later, when the owner asks for more time. Give minutes, 5 to "
+    "1440, or until as {date, time, time_zone} with time null meaning 17:00; exactly one of the "
+    "two. Every reminder due before then is replaced by one at that time, and the deadline and "
+    "the work time never move. The same request_key with the same arguments returns the first "
+    "answer."
 )
 
 
@@ -383,6 +391,20 @@ def build_server(settings: Settings) -> MCPServer:
             request_key=request_key,
         )
 
+    def snooze_task(
+        id: str,
+        request_key: str,
+        minutes: int | None = None,
+        until: DeadlineInput | None = None,
+    ) -> TaskChangeResult:
+        return write(
+            writes.snooze_task,
+            id,
+            minutes=minutes,
+            until=None if until is None else until.model_dump(),
+            request_key=request_key,
+        )
+
     def claim_sends() -> ClaimListResult:
         store = open_store(settings)
         try:
@@ -443,6 +465,7 @@ def build_server(settings: Settings) -> MCPServer:
         (cancel_task, CANCEL_TASK),
         (change_deadline, CHANGE_DEADLINE),
         (plan_work_time, PLAN_WORK_TIME),
+        (snooze_task, SNOOZE_TASK),
     ):
         server.add_tool(
             function, description=description, annotations=changes, structured_output=True

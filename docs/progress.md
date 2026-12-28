@@ -447,3 +447,13 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
   - None
 - Follow-ups:
   - Added tests/integration/test_claiming_sends_more.py to cover the digest branches of acknowledge and report_failed, which no given test exercises.
+
+## Phase 4d: Snoozing a task's reminders (2026-12-28)
+- Tests: 2302 -> 2360 (given 58)
+- New public names: domain: SNOOZE_MINUTES_MIN, SNOOZE_MINUTES_MAX; core: INVALID_SNOOZE, snooze_reminders_once; writes: INVALID_SNOOZE, parse_snooze, snooze_task; mcp_server.server: SNOOZE_TASK, snooze_task
+- Changed files: 18
+- Deviations:
+  - The architect corrected search 6 (src-only, plus a new search 13 on docs/architecture.md) after the coder's first-round stop on its contradiction with requirement 11; requirement 11 and the implementation are unchanged.
+  - The architect added three given tests (no marker) to retarget S3 and S11, whose first versions passed under mutation; given count rose from 55 to 58 and Tests to 2360. Implementation unchanged.
+- Follow-ups:
+  - None

@@ -1,12 +1,12 @@
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import cast
 
 from docket import clock, domain, serialization
 from docket.deadlines import Deadline, WorkTime
 from docket.references import LINK_MAX, MESSAGE_ID_MAX, valid_reference
-from docket.reminder_plan import plan_reminders
+from docket.reminder_plan import PlannedReminder, plan_reminders
 from docket.store import UNCHANGED, Link, Store, Task
 
 UNKNOWN_TASK = "unknown_task"
@@ -23,6 +23,7 @@ KEY_REUSED = "key_reused"
 INVALID_REMINDER_PLAN = "invalid_reminder_plan"
 INVALID_DEADLINE = "invalid_deadline"
 INVALID_WORK = "invalid_work"
+INVALID_SNOOZE = "invalid_snooze"
 
 _SOURCES = domain.SOURCES
 _CLIENTS = domain.CORE_CLIENTS
@@ -375,6 +376,60 @@ def add_link(
             at=at,
         )
         return LinkOutcome(created, True)
+
+
+def snooze_reminders_once(
+    store: Store,
+    task_id: str,
+    *,
+    wait: object,
+    client: object,
+    key: object,
+    request: dict[str, object],
+) -> Outcome:
+    if not isinstance(client, str) or client not in _CLIENTS:
+        raise CoreError(INVALID_CLIENT)
+    _check_key(key)
+    if not (type(wait) is int or (isinstance(wait, datetime) and wait.tzinfo is UTC)):
+        raise CoreError(INVALID_SNOOZE)
+    at = clock.now()
+    with store.transaction():
+        found = store.request_key(client, cast(str, key))
+        if found is not None:
+            if found.link_id is None and _same_request(found.request, request):
+                return Outcome(cast(Task, store.task(found.task_id)), False)
+            raise CoreError(KEY_REUSED)
+        task = store.task(task_id)
+        if task is None:
+            raise CoreError(UNKNOWN_TASK)
+        if task.state not in _OPEN:
+            raise CoreError(TASK_ENDED)
+        target = at + timedelta(minutes=wait) if isinstance(wait, int) else wait
+        if not (
+            timedelta(minutes=domain.SNOOZE_MINUTES_MIN)
+            <= target - at
+            <= timedelta(minutes=domain.SNOOZE_MINUTES_MAX)
+        ):
+            raise CoreError(INVALID_SNOOZE)
+        voided = [
+            reminder
+            for reminder in store.reminders(task_id)
+            if reminder.sent_at is None and reminder.voided_at is None and reminder.fire_at < target
+        ]
+        changed = bool(voided)
+        if changed:
+            store.void_reminders(task_id, at=at, before=target)
+            _, last = max(enumerate(voided), key=lambda pair: (pair[1].fire_at, pair[0]))
+            store.insert_reminders(task_id, (PlannedReminder(last.kind, target),), at=at)
+        store.insert_request_key(
+            client=client,
+            key=cast(str, key),
+            request=request,
+            task_id=task_id,
+            link_id=None,
+            at=at,
+        )
+        return Outcome(task, changed)
 
 
 def _insert_open_task(

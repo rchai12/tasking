@@ -192,7 +192,7 @@ Hermes answers a reminder through the MCP write tools (done, snooze, new deadlin
 
 Still to come:
 
-- Snooze moves only the next reminder (by `DOCKET_SNOOZE_MINUTES`, default 30) and never the deadline; it is the keyed MCP tool `snooze_task` (Stage 4, replaced).
+- Snooze quiets a task until an instant the owner names: the keyed MCP tool `snooze_task(id, request_key, minutes or until)` voids every pending reminder that would fire before it and plans exactly one in its place, keeping the kind of the last one it replaced. The delay is 5 to 1440 minutes from now, whether it arrives as `minutes` or as an instant in the deadline's `{date, time, time_zone}` shape; the deadline, the work time and the state never move, no audit row is written, and there is no `DOCKET_SNOOZE_MINUTES` setting (Phase 4d).
 - Before sending a reminder for a task with a calendar event, the engine reconciles it (Stage 9, see below).
 - No quiet hours: reminders fire whenever they come due.
 
@@ -236,7 +236,7 @@ There is no Discord hook and no shared Discord service. The app is exposed throu
 | `cancel_task(id, request_key)` | write (6d) | Same path as Cancel; a cancelled task is no change |
 | `change_deadline(id, deadline, request_key)` | write (6e) | `deadline` required, null removes it; voids and replans reminders; the calendar update is queued from Stage 7 |
 | `plan_work_time(id, start, minutes, request_key)` | write (6e) | Sets or moves the planned work time: `start` is `{date, time, time_zone}` with `time` required, `minutes` 5 to 720 and required, ending by midnight and the deadline. Clearing stays the owner's command. The agent picks the time with `check_availability` (Stage 8) first |
-| `snooze_task(id, minutes, request_key)` | write (Stage 4, replaced) | Keyed; moves the next reminder only |
+| `snooze_task(id, request_key, minutes, until)` | write (Phase 4d) | Keyed; exactly one of minutes and until; quiets the task's reminders until then and moves no deadline |
 | Outbox tools: list queued sends, claim, acknowledge sent, report failed, list problems and status | read and write (Stage 4, replaced) | Hermes only; see the outbox section. Names are set in their phases |
 | `list_events(range)` | read (Stage 8) | Across every connected calendar |
 | `check_availability(range)` | read (Stage 8) | Free and busy across every calendar |

@@ -10,13 +10,13 @@ Stop with FAIL ("the baseline is not committed") if `git ls-files --error-unmatc
 
 ## 2. Gates
 
-Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 4d --guide` runs them and the searches, one line each. Given test count: 55. The spec's counts were derived by arithmetic from N = 2302 (Phase 4c's review, line 4), not by running pytest: in G1 and G2 judge the **sum**, and treat a different split with the right sum as a note, not a finding. Unlike 4c, none of this phase's re-pins adds a parametrize case, and both new given files are collected by the Start command, so the Start line's `passed + xfailed` (2357) is also the count G1 and G2 must reach.
+Run each from the repository root, in this order: `.venv/bin/python scripts/accept.py --phase 4d --guide` runs them and the searches, one line each. Given test count: **58** — the 55 committed with the spec plus the three of the spec's `## Corrections` item 2, which replace the two spot checks that did not bite and carry no marker. The spec's counts were derived by arithmetic from N = 2302 (Phase 4c's review, line 4), not by running pytest: in G1 and G2 judge the **sum**, and treat a different split with the right sum as a note, not a finding. Unlike 4c, none of this phase's re-pins adds a parametrize case, and both new given files are collected by the Start command, so the Start line's `passed + xfailed` (2357) was the count G1 and G2 first reached; with Corrections item 2's three tests the floor is 2360.
 
 | # | Command | Must show |
 |---|---|---|
-| G1 | `.venv/bin/python -m pytest --no-cov -q` | at least 2357 passed, 0 failed, 0 xfailed (all 40 markers are gone, so the 5 re-pinned tests and the 55 given tests pass) |
-| G2 | `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2357 passed (N 2302 + 55 given), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
-| G3 | `.venv/bin/python -m pytest tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py --no-cov -q` | `55 passed` |
+| G1 | `.venv/bin/python -m pytest --no-cov -q` | at least 2360 passed, 0 failed, 0 xfailed (all 40 markers are gone, so the 5 re-pinned tests and the 58 given tests pass) |
+| G2 | `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; summary lists `tests (core): passed`; at least 2360 passed (N 2302 + 55 given + the 3 of Corrections item 2), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
+| G3 | `.venv/bin/python -m pytest tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py --no-cov -q` | `58 passed` |
 | G4 | `.venv/bin/python -m coverage report --include=src/docket/core.py,src/docket/writes.py,src/docket/views.py,src/docket/domain.py,src/docket/store.py,src/docket/_store_reminders.py,src/docket/mcp_server/server.py --fail-under=100`, right after G2 on the data it left | exit 0, `TOTAL` at `100%`. A `pragma: no cover` or `noqa` anywhere in those files is a finding (AC-12) |
 | G5 | `.venv/bin/python docs/verification/probe-04d.py` | every line ends in `ok`; last line `FAILURES 0` |
 | G6 | `grep -c "^## Phase 4d: " docs/progress.md` | `1` |
@@ -25,7 +25,7 @@ Run each from the repository root, in this order: `.venv/bin/python scripts/acce
 | G9 | `git diff HEAD --stat --` the spec's "must not change" list (probes 04a, 04b, 04c, 05g; `tests/fakes.py`, `support.py`, `conftest.py`, `sections.toml`, `mcp_cases.py`, `notifier_cases.py`, `test_refusal_sentences.py`, `test_mcp_server.py`, `test_mcp_writes.py`, `test_import_direction.py`, `test_claiming_sends.py`, `test_send_lookups.py`; `docs/reviews`, `AGENTS.md`, `docs/decisions.md`, `docs/roadmap.md`, `pyproject.toml`, `scripts/check.py`, `scripts/critical_modules.txt`; `schema.py`, `config.py`, `problems.py`, `reads.py`, `sends.py`, `reminders.py`, `reminder_plan.py`, `cli.py`, `mcp_http.py`, `service.py`, `web.py`, `intake.py`, `deadlines.py`, `parsing.py`) | no output |
 | G10 | `git diff HEAD --numstat -- docs/architecture.md` | `2	2`. Read the diff in full: only the snooze bullet and the snooze row of the tool table may appear, with AC-11's exact text. Any other changed line in that file is a finding |
 | G11 | `git diff HEAD --numstat -- src/docket/views.py` | `1	0`, and the added line is the `"invalid_snooze"` entry of `_REFUSALS` (AC-2) |
-| G12 | `git diff HEAD --numstat -- tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py` | `0	29` and `0	6` for those files, in that order; read each diff and confirm it removes marker lines only |
+| G12 | `git diff HEAD --numstat -- tests/integration/test_snoozing.py tests/integration/test_mcp_snooze.py` | `42	29` and `0	6` for those files, in that order. Read each diff: the deletions must be marker lines only, and the 42 insertions must be exactly the architect's three tests of Corrections item 2 (`test_a_reminder_exactly_at_the_target_is_not_counted_as_replaced`, `test_a_snooze_to_the_one_reminder_ahead_of_it_changes_nothing`, `test_a_snooze_at_a_later_clock_still_moves_no_task_row`). A coder-written test in this file is a finding |
 | G13 | `git diff HEAD --numstat -- tests/integration/test_mcp_outbox.py tests/integration/test_mcp_http.py tests/integration/test_mcp_edits.py tests/integration/test_mcp_claims.py` | `0	1`, `0	2`, `0	1`, `0	1` for those files, in that order. The `MARK_4D` constants stay; only the decorator lines go |
 | G14 | `git status --short` | only the Scope table's paths (7 under `src/`, `docs/architecture.md`, 6 test files, `docs/progress.md`) |
 
@@ -37,7 +37,7 @@ One line each, in a copy of the module outside the repository (`scripts/spot_che
 |---|---|---|---|---|---|
 | S1 | `domain.py` | `SNOOZE_MINUTES_MIN = 5` → `= 6` | `test_the_bounds_are_five_minutes_and_a_day_and_live_in_the_domain` | `(5, 1440)` | `assert (6, 1440) == (5, 1440)` |
 | S2 | `domain.py` | `SNOOZE_MINUTES_MAX = 1440` → `= 720` | the same test | `(5, 1440)` | `assert (5, 720) == (5, 1440)` |
-| S3 | `core.py` | the row filter `fire_at < target` → `fire_at <= target` | `test_a_reminder_exactly_at_the_instant_is_left_to_fire` | three voided rows | a fourth, the `late` at +90, is voided too |
+| S3 | `core.py` | the in-memory row filter at `core.py:417`, `fire_at < target` → `fire_at <= target` | `test_a_reminder_exactly_at_the_target_is_not_counted_as_replaced`, and `test_a_snooze_to_the_one_reminder_ahead_of_it_changes_nothing` | a `before` planted at +120; `changed` false for the 60-minute snooze | the planted row is a `due`; and `assert True is False` for the second test |
 | S4 | `core.py` | the replacement's kind: take the **first** voided row's kind instead of the last | `test_the_replacement_keeps_the_kind_of_the_last_reminder_it_replaced` | `("late", +200)` first | `("before", +200)` |
 | S5 | `core.py` | insert one row → re-plan the task (`_persist_plan(store, task, at)`) | `test_a_snooze_voids_the_reminders_due_before_it_and_plans_one` | the nine rows the test lists | a whole fresh plan, with a second `due` and seven more `late` rows |
 | S6 | `core.py` | `store.void_reminders(task_id, at=at, before=target)` → drop `before=target` | `test_the_reminders_after_the_snooze_are_left_exactly_as_they_were` | the five later rows unchanged | every one of them carries a `voided_at` |
@@ -45,7 +45,7 @@ One line each, in a copy of the module outside the repository (`scripts/spot_che
 | S8 | `core.py` | the upper bound `target - at <= timedelta(minutes=SNOOZE_MINUTES_MAX)` → `<` | `test_a_whole_day_is_accepted_and_quiets_every_reminder` | `changed` true | `WriteRefused: invalid_snooze` |
 | S9 | `core.py` | move the bounds check above the `store.request_key` lookup | `test_a_replay_is_honoured_after_the_instant_has_passed` | `changed` false | `WriteRefused: invalid_snooze` |
 | S10 | `core.py` | add `store.append_audit(task_id, at=at, action="deadline", actor="agent", before={}, after={})` | `test_a_snooze_moves_no_deadline_no_work_time_and_writes_no_audit_row` | `[("create", "owner")]` | a second row, `("deadline", "agent")` |
-| S11 | `core.py` | add `store.update_task(task_id, at=at)` before the rows change | the same test | the task equal to what it was | `updated_at` has moved |
+| S11 | `core.py` | add `store.update_task(task_id, at=at)` before the rows change | `test_a_snooze_at_a_later_clock_still_moves_no_task_row` | the stored task equal to what it was, `updated_at` still `NOW` | `updated_at` has moved to `NOW + 10` |
 | S12 | `core.py` | `_check_snooze` drops the `tzinfo is UTC` test, keeping only `isinstance(wait, datetime)` | `test_the_core_call_refuses_a_wait_that_is_not_minutes_or_a_utc_instant[a-naive-instant]` | `CoreError: invalid_snooze` | `TypeError: can't subtract offset-naive and offset-aware datetimes` |
 | S13 | `core.py` | read `clock.now()` a second time where the target is resolved | `test_a_snooze_reads_the_clock_once` | `1` | `assert 2 == 1` |
 | S14 | `writes.py` | the exactly-one rule `(minutes is None) == (until is None)` → `minutes is None and until is None` | `test_exactly_one_of_minutes_and_an_instant_is_required[both]` | `WriteRefused: invalid_snooze` | no refusal: the snooze is accepted on `minutes` |
@@ -56,7 +56,7 @@ One line each, in a copy of the module outside the repository (`scripts/spot_che
 | S19 | `_store_reminders.py` | the new clause `AND fire_at < ?` → `AND fire_at > ?` | `test_a_snooze_voids_the_reminders_due_before_it_and_plans_one` | the nine rows the test lists | the later rows are voided and the early one survives |
 | S20 | `views.py` | delete the `"invalid_snooze"` entry from `_REFUSALS` | `tests/unit/test_refusal_sentences.py::test_every_core_code_has_a_sentence` | `missing == []` | `assert ['invalid_snooze'] == []` |
 
-S3 and S19 are the two rows that pin the strictly-earlier rule at the two places it is written; S6 is the one that pins that a snooze is a partial quiet and not a reset; S9 pins the one ordering decision the architect made against the simpler reading (bounds after the key lookup, so a replay survives its own instant); S20 is decided by a test of Phase 6c, not by a given test of this phase, which is the point: the new code must keep an older promise. If a row's mutation does **not** fail its deciding test, that is a finding against the spec, not against the coder: say so in `For the architect`.
+**S3 and S11 were rewritten on 2026-12-28** (the spec's `## Corrections`, item 2): as first written, both mutations passed. S3 pointed at a test that reads the voided rows back from the store, which the in-memory filter does not decide, and S11 pointed at a test whose clock is frozen at one instant, so a rewritten `updated_at` was identical. Their deciding tests are now the three the correction added, and a verifier who finds either mutation surviving should check it is running the new rows, not the old ones. S3 and S19 are the two rows that pin the strictly-earlier rule at the two places it is written — the Python list in `core.py` and the SQL in `_store_reminders.py`, which is why one mutation each is needed; S6 is the one that pins that a snooze is a partial quiet and not a reset; S9 pins the one ordering decision the architect made against the simpler reading (bounds after the key lookup, so a replay survives its own instant); S20 is decided by a test of Phase 6c, not by a given test of this phase, which is the point: the new code must keep an older promise. If a row's mutation does **not** fail its deciding test, that is a finding against the spec, not against the coder: say so in `For the architect`.
 
 ## 4. Probe
 
@@ -70,7 +70,7 @@ S3 and S19 are the two rows that pin the strictly-earlier rule at the two places
 
 ## 5. Searches
 
-Each must print nothing. They are the spec's "Searches" block, Q1 to Q12 in that order.
+Each must print nothing. They are the spec's "Searches" block, Q1 to Q13 in that order. Q6 and Q13 are the spec's 2026-12-28 correction (its `## Corrections`, item 1): the first version of Q6 also searched `docs/architecture.md` for `DOCKET_SNOOZE`, which requirement 11's own mandated sentence contains, so the two contradicted each other and the coder stopped. Requirement 11 did not change; the search did.
 
 | # | What it proves | Command |
 |---|---|---|
@@ -79,15 +79,16 @@ Each must print nothing. They are the spec's "Searches" block, Q1 to Q12 in that
 | Q3 | time comes only from `clock` | `git grep --untracked -n -E 'datetime\.now\|datetime\.utcnow\|date\.today\|time\.time\(\|from docket\.(clock\|ids) import' -- src ':!src/docket/clock.py'` |
 | Q4 | no coverage or lint escape | `git grep --untracked -n -E 'pragma: no cover\|noqa' --` the seven touched modules |
 | Q5 | no import hidden in a function | `git grep --untracked -n -E '^[[:space:]]+(from\|import) docket' --` the seven touched modules |
-| Q6 | no snooze setting, and the architecture note no longer names one | `git grep --untracked -n -E 'DOCKET_SNOOZE\|snooze_minutes' -- src docs/architecture.md` |
+| Q6 | no snooze setting exists in the code | `git grep --untracked -n -E 'DOCKET_SNOOZE\|snooze_minutes' -- src` |
 | Q7 | the bounds are read only by core | `git grep --untracked -n -E 'SNOOZE_MINUTES_(MIN\|MAX)' -- src ':!src/docket/domain.py' ':!src/docket/core.py'` |
 | Q8 | no migration and no schema change | `git grep --untracked -n -E 'ALTER TABLE\|CREATE TABLE\|MIGRATION_9\|SCHEMA_VERSION =' -- src ':!src/docket/schema.py'` |
 | Q9 | no new kind, action, problem code or setting | `git grep --untracked -n -E '"snooze"\|snooze' -- src/docket/schema.py src/docket/domain.py src/docket/problems.py src/docket/config.py` |
 | Q10 | the thin layers write no audit row and re-plan nothing | `git grep --untracked -n -E 'ids\.new_id\|append_audit\|update_task\|_persist_plan\|plan_reminders' -- src/docket/writes.py src/docket/mcp_server/server.py` |
 | Q11 | only core and the store touch reminder rows | `git grep --untracked -n -E 'void_reminders\|insert_reminders' -- src ':!src/docket/core.py' ':!src/docket/store.py' ':!src/docket/_store_reminders.py'` |
 | Q12 | no chat-service text survives | `git grep --untracked -n -E 'Discord\|discord' -- src` |
+| Q13 | no stale snooze claim survives in the architecture note | `git grep --untracked -n -E 'moves only the next reminder\|moves the next reminder only' -- docs/architecture.md` |
 
-Q6 is case-sensitive on purpose: the new `SNOOZE_MINUTES_MIN` and `SNOOZE_MINUTES_MAX` must not match it, while a `DOCKET_SNOOZE_MINUTES` setting or a `settings.snooze_minutes` field would. Q9 relies on the same thing: the two new constants are upper-case, so a lower-case `"snooze"` in the schema, the domain's action or kind tuples, the problem codes or the settings means something was added that the owner ruled out. Q7 is the one that pins "one rule, one pair of constants": a second copy of 5 or 1440 in `writes.py`, a description or the store would read them from outside `core`.
+Q6 is case-sensitive on purpose: the new `SNOOZE_MINUTES_MIN` and `SNOOZE_MINUTES_MAX` must not match it, while a `DOCKET_SNOOZE_MINUTES` setting or a `settings.snooze_minutes` field would. It searches `src` only, and must not be widened to `docs/architecture.md`: requirement 11's text names `DOCKET_SNOOZE_MINUTES` precisely to say that no such setting exists. Q13 covers the document instead, on the two stale phrases the phase exists to remove — if either is still there, requirement 11 was not applied, and G10's diff says where. Q9 relies on the same thing: the two new constants are upper-case, so a lower-case `"snooze"` in the schema, the domain's action or kind tuples, the problem codes or the settings means something was added that the owner ruled out. Q7 is the one that pins "one rule, one pair of constants": a second copy of 5 or 1440 in `writes.py`, a description or the store would read them from outside `core`.
 
 ## 6. Reasonable variations
 

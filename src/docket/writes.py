@@ -1,5 +1,8 @@
 """Write tools for the MCP server: each call becomes one keyed core call."""
 
+from datetime import datetime
+from typing import cast
+
 from docket import core, deadlines, parsing
 from docket.core import CoreError, Outcome
 from docket.deadlines import Deadline, WorkTime
@@ -8,6 +11,7 @@ from docket.store import Store
 INVALID_DEADLINE = "invalid_deadline"
 UNKNOWN_TASK = "unknown_task"
 INVALID_WORK = "invalid_work"
+INVALID_SNOOZE = "invalid_snooze"
 _DEADLINE_KEYS = {"date", "time", "time_zone"}
 
 
@@ -108,3 +112,42 @@ def plan_work_time(
     parsed = parse_work_time(start, minutes)
     request = {"tool": "plan_work_time", "id": task_id, "start": start, "minutes": minutes}
     return _edit(store, task_id, request, request_key, work=parsed)
+
+
+def parse_snooze(minutes: object, until: object) -> int | datetime:
+    if (minutes is None) == (until is None):
+        raise WriteRefused(INVALID_SNOOZE)
+    if until is None:
+        if type(minutes) is not int:
+            raise WriteRefused(INVALID_SNOOZE)
+        return minutes
+    try:
+        parsed = parse_deadline(until)
+    except WriteRefused:
+        raise WriteRefused(INVALID_SNOOZE) from None
+    return cast(Deadline, parsed).at
+
+
+def snooze_task(
+    store: Store,
+    task_id: object,
+    *,
+    minutes: object,
+    until: object,
+    request_key: object,
+) -> Outcome:
+    if not isinstance(task_id, str):
+        raise WriteRefused(UNKNOWN_TASK)
+    wait = parse_snooze(minutes, until)
+    request = {"tool": "snooze_task", "id": task_id, "minutes": minutes, "until": until}
+    try:
+        return core.snooze_reminders_once(
+            store,
+            task_id,
+            wait=wait,
+            client="agent",
+            key=request_key,
+            request=request,
+        )
+    except CoreError as error:
+        raise WriteRefused(error.code) from None

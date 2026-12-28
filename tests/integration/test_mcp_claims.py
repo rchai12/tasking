@@ -123,7 +123,6 @@ def queued() -> list:
         return opened.queued_posts()
 
 
-@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_it_lists_the_thirteen_tools_with_the_three_send_tools(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()

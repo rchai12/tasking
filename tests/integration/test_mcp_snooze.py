@@ -111,7 +111,6 @@ def seed() -> None:
         core.change_state(store, "t2", "done", actor="owner")
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_it_lists_the_thirteen_tools_with_snooze_task(ticker: Clock) -> None:
     assert server().instructions == INSTRUCTIONS
     found = tools()
@@ -127,7 +126,6 @@ def test_it_lists_the_thirteen_tools_with_snooze_task(ticker: Clock) -> None:
     assert found["snooze_task"].output_schema is not None
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_snooze_schema(ticker: Clock) -> None:
     quiet = tools()["snooze_task"].input_schema
     assert shape(quiet) == (
@@ -147,7 +145,6 @@ def test_the_snooze_schema(ticker: Clock) -> None:
     assert until["additionalProperties"] is False
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_snooze_task_answers_the_task_and_a_retry_changes_nothing(ticker: Clock) -> None:
     seed()
     built = server()
@@ -157,7 +154,6 @@ def test_snooze_task_answers_the_task_and_a_retry_changes_nothing(ticker: Clock)
     assert answer(built, "snooze_task", arguments) == quieted | {"changed": False}
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_snooze_task_accepts_an_instant_in_the_deadline_shape(ticker: Clock) -> None:
     seed()
     built = server()
@@ -167,7 +163,6 @@ def test_snooze_task_accepts_an_instant_in_the_deadline_shape(ticker: Clock) -> 
     assert [row["fire_at"] for row in detail["reminders"]] == ["2026-11-21T14:00:00+00:00"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_get_task_shows_the_one_reminder_the_snooze_planned(ticker: Clock) -> None:
     seed()
     built = server()
@@ -206,7 +201,6 @@ def test_get_task_shows_the_one_reminder_the_snooze_planned(ticker: Clock) -> No
         "empty-key",
     ],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_refusals_are_constant_codes(ticker: Clock, arguments: dict, code: str) -> None:
     seed()
     built = server()

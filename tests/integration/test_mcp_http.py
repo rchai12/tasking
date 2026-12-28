@@ -235,7 +235,6 @@ def test_the_listener_binds_only_this_machine_and_runs_the_lifespan() -> None:
     assert listener.started is False
 
 
-@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_hermes_lists_the_thirteen_tools_over_http(listening: tuple[int, str]) -> None:
     port, token = listening
 
@@ -270,7 +269,6 @@ def test_the_real_listener_refuses_a_request_without_the_token(
     assert answer.headers["www-authenticate"] == "Bearer"
 
 
-@pytest.mark.xfail(reason=MARK_4D, strict=True)
 def test_a_call_carries_no_session_because_the_listener_is_stateless(
     listening: tuple[int, str],
 ) -> None:
