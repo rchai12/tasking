@@ -54,6 +54,8 @@ Whenever you create or update a spec, start by launching 2 to 4 `scout` subagent
 
 Wait for all scouts to report. Scouts cannot launch further subagents.
 
+Scouts default to `cursor/grok-4.6#low`. If a scout fails because its model is unavailable, rate limited, out of quota or erroring at the provider, retry that same session once on `claude-agent/haiku#low`. Pass the failed session's `sessionID` and set the subagent tool's `model` parameter to that fallback. The owner has approved this fallback.
+
 Read at most 2 or 3 files yourself besides the conventions and the example phase, and only to settle a specific point the scouts left open. `read`, `glob` and `grep` are a fallback, not your main way to explore. If you need more, send another scout.
 
 ## Step 2: Clarifying questions

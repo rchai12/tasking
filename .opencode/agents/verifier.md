@@ -1,7 +1,7 @@
 ---
 description: Independent read-only verifier. Checks git diff against a docs/phases/*.md file and returns a pass/fail checklist mapped one-to-one to its acceptance criteria.
 mode: subagent
-model: claude-agent/claude-sonnet-5#medium
+model: cursor/grok-4.7#grok-4-7-medium
 color: "#dc2626"
 permissions:
   - action: edit

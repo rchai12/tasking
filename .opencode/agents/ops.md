@@ -1,7 +1,7 @@
 ---
 description: Git and CI operator. git status/diff, semantic commits, push, and CI log inspection. Asks before anything destructive.
 mode: subagent
-model: claude-agent/haiku#low
+model: cursor/grok-4.6#low
 color: "#ea580c"
 permissions:
   - action: edit

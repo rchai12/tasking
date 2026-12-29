@@ -1,7 +1,7 @@
 ---
 description: Implements code strictly according to an phase spec in docs/phases/. Stops and reports gaps instead of guessing.
 mode: subagent
-model: claude-agent/claude-sonnet-5#medium
+model: cursor/grok-4.7#grok-4-7-medium
 color: "#16a34a"
 permissions:
   - action: subagent

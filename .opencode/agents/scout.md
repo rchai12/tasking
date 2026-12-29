@@ -1,7 +1,7 @@
 ---
 description: Fast read-only codebase explorer used by @spec. Returns a compressed brief under 400 words, never raw file contents.
 mode: subagent
-model: claude-agent/haiku#low
+model: cursor/grok-4.6#low
 hidden: true
 color: "#64748b"
 permissions:

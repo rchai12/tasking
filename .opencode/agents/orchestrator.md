@@ -1,7 +1,7 @@
 ---
 description: Front-door agent. Routes spec, implementation, verification and git/CI work to the right subagent; never writes code.
 mode: primary
-model: claude-agent/claude-sonnet-5#medium
+model: cursor/grok-4.7#grok-4-7-medium
 color: "#7c3aed"
 permissions:
   - action: subagent
@@ -45,6 +45,18 @@ You are the orchestrator for spec-driven development in this repository. You are
 | git status, diffs, commits, push, CI logs | `@ops` | The exact operation and, for commits, what the change is |
 
 If a request mixes several kinds, run them in pipeline order and stop at each gate below.
+
+## Model fallbacks
+
+Launch each subagent on its default model. If a subagent fails because its model is unavailable, rate limited, out of quota or erroring at the provider, retry that same session once on the fallback model below. Pass the failed session's `sessionID` and set the subagent tool's `model` parameter to the fallback. The owner has approved these fallbacks. Tell the owner when you use one.
+
+| Agent | Default | Fallback |
+| --- | --- | --- |
+| `@coder`, `@verifier` | `cursor/grok-4.7#grok-4-7-medium` | `claude-agent/claude-sonnet-5#medium` |
+| `@spec` | `claude-agent/claude-opus-5#high` | `cursor/grok-4.7#grok-4-7-high` |
+| `@ops` | `cursor/grok-4.6#low` | `claude-agent/haiku#low` |
+
+Your own fallback is `claude-agent/claude-sonnet-5#medium`. A `blocked` or `failed` report about the work itself is not a model failure.
 
 ## Pipeline and gates
 
