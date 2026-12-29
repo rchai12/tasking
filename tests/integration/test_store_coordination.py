@@ -16,6 +16,7 @@ MARK_5I = "Phase 5i given test: remove this marker"
 
 
 @pytest.mark.parametrize("version", [0, 1, 2, 6], ids=["empty", "v1", "v2", "current"])
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_two_processes_initialize_the_same_database_once(tmp_path: Path, version: int) -> None:
     path = tmp_path / "docket.sqlite3"
     prepare(path, version)
@@ -32,12 +33,12 @@ def test_two_processes_initialize_the_same_database_once(tmp_path: Path, version
         start.set()
         results = [messages.get(timeout=10), messages.get(timeout=10)]
         if version == 2:
-            assert results == [("ok", ["t1"], ["l1"], 8, []), ("ok", ["t1"], ["l1"], 8, [])]
+            assert results == [("ok", ["t1"], ["l1"], 9, []), ("ok", ["t1"], ["l1"], 9, [])]
             assert snapshot(path) == before
         elif version == 1:
-            assert results == [("ok", ["t1"], [], 8, []), ("ok", ["t1"], [], 8, [])]
+            assert results == [("ok", ["t1"], [], 9, []), ("ok", ["t1"], [], 9, [])]
         else:
-            assert results == [("ok", [], [], 8, []), ("ok", [], [], 8, [])]
+            assert results == [("ok", [], [], 9, []), ("ok", [], [], 9, [])]
         for worker in workers:
             worker.join(timeout=10)
             assert worker.exitcode == 0
@@ -157,6 +158,7 @@ def test_schema_version_decisions_are_under_an_immediate_transaction(
     assert all(reads)
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_migration_foreign_keys_remain_scoped_to_the_reference_rebuild(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -190,6 +192,8 @@ def test_migration_foreign_keys_remain_scoped_to_the_reference_rebuild(
         (5, 1),
         (6, 1),
         (7, 1),
+        (8, 1),
+        (8, 1),
     ]
 
 

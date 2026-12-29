@@ -46,13 +46,14 @@ def test_with_no_client_the_app_is_not_built(fake_keychain: FakeKeychain, tmp_pa
     assert not (tmp_path / "data" / "docket.sqlite3").exists()
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_building_the_app_opens_the_store_once_to_migrate_it(
     fake_keychain: FakeKeychain, tmp_path: Path
 ) -> None:
     issue_token("email")
     build_app(get_settings())
     connection = sqlite3.connect(tmp_path / "data" / "docket.sqlite3")
-    assert connection.execute("PRAGMA user_version").fetchone() == (8,)
+    assert connection.execute("PRAGMA user_version").fetchone() == (9,)
 
 
 def test_a_newer_store_stops_the_build(fake_keychain: FakeKeychain, tmp_path: Path) -> None:

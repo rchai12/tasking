@@ -45,9 +45,10 @@ def store(base_store: Store):
     yield base_store
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_the_names() -> None:
     assert UNKNOWN_LINK_MESSAGE == "unknown link"
-    assert len(MIGRATIONS) == 8
+    assert len(MIGRATIONS) == 9
 
 
 def test_links_are_numbered_and_listed_per_task(store: Store) -> None:
@@ -237,6 +238,7 @@ def test_a_key_is_used_once_per_client(store: Store) -> None:
     assert found is not None and found.task_id == "t1"
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_a_version_1_database_moves_to_version_2_keeping_its_tasks(path: Path) -> None:
     connection = sqlite3.connect(path, isolation_level=None)
     connection.executescript(MIGRATIONS[0])
@@ -253,7 +255,7 @@ def test_a_version_1_database_moves_to_version_2_keeping_its_tasks(path: Path) -
         with opened.transaction():
             opened.insert_link("t1", at=T0, **GMAIL)
         assert [link.id for link in opened.links("t1")] == ["l1"]
-    assert sqlite3.connect(path).execute("PRAGMA user_version").fetchone() == (8,)
+    assert sqlite3.connect(path).execute("PRAGMA user_version").fetchone() == (9,)
 
 
 def test_links_and_keys_can_be_pruned_but_tasks_cannot(store: Store, path: Path) -> None:

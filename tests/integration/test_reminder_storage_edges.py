@@ -126,6 +126,7 @@ def test_a_malformed_legacy_time_keeps_version_three(tmp_path) -> None:
         assert db.execute("PRAGMA user_version").fetchone() == (3,)
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_inactive_and_empty_legacy_plans_upgrade_without_clock_or_ids(
     tmp_path, monkeypatch
 ) -> None:
@@ -143,7 +144,7 @@ def test_inactive_and_empty_legacy_plans_upgrade_without_clock_or_ids(
     with Store(path) as opened:
         assert opened.reminders("t1") == opened.reminders("t2") == []
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (8,)
+        assert db.execute("PRAGMA user_version").fetchone() == (9,)
 
 
 def test_a_backfill_sql_failure_rolls_back_and_releases_the_startup_lock(

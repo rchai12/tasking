@@ -201,6 +201,7 @@ def test_the_store_keeps_no_migration_step(name: str) -> None:
     assert not hasattr(Store, name)
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_each_open_migrates_once_through_the_module(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -219,7 +220,7 @@ def test_each_open_migrates_once_through_the_module(
         assert seen == [first]
     with Store(path) as second:
         assert seen == [first, second]
-    assert user_version(path) == 8
+    assert user_version(path) == 9
 
 
 def test_the_store_has_no_other_way_to_migrate(
@@ -235,6 +236,7 @@ def test_the_store_has_no_other_way_to_migrate(
         assert db.execute("SELECT name FROM sqlite_master").fetchall() == []
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_a_current_store_migrates_to_no_change(tmp_path: Path) -> None:
     from docket import _store_migrate
 
@@ -243,7 +245,7 @@ def test_a_current_store_migrates_to_no_change(tmp_path: Path) -> None:
         before = snapshot(path)
         _store_migrate.migrate(store)
         assert snapshot(path) == before
-    assert user_version(path) == 8
+    assert user_version(path) == 9
 
 
 def test_the_migration_module_owns_no_connection_and_no_task_sql() -> None:

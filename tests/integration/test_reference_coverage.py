@@ -87,6 +87,7 @@ def test_exact_cap_and_non_email_rows_upgrade_unchanged(tmp_path: Path) -> None:
     assert snapshot(path) == before
 
 
+@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_version_one_keeps_its_rows_through_every_migration(tmp_path: Path) -> None:
     path = tmp_path / "docket.sqlite3"
     db = sqlite3.connect(path, isolation_level=None)
@@ -115,7 +116,7 @@ def test_version_one_keeps_its_rows_through_every_migration(tmp_path: Path) -> N
     assert after["tasks"] == tasks_before
     assert after["audit_log"] == audit_before
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (8,)
+        assert db.execute("PRAGMA user_version").fetchone() == (9,)
 
 
 def test_direct_store_writes_keep_valid_references_and_roll_back_overlong_ones(

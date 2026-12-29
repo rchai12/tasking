@@ -14,6 +14,7 @@ from tests.support import fixed_times
 
 MARKER = "private-marker-from-library"
 MARK_5I = "Phase 5i given test: remove this marker"
+MARK_7A = "Phase 7a given test: remove this marker"
 
 
 def test_existing_gate_permissions_are_corrected_without_replacing_it(tmp_path: Path) -> None:
@@ -151,7 +152,7 @@ def test_filtered_read_leaves_a_corrupt_row_and_accepts_zulu_time(
 
 @pytest.mark.parametrize(
     "planted",
-    [pytest.param(3), 99],
+    [pytest.param(3, marks=pytest.mark.xfail(reason=MARK_7A, strict=True)), 99],
 )
 def test_reference_rebuild_rechecks_the_version_before_its_sql(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, planted: int
@@ -187,4 +188,4 @@ def test_reference_rebuild_rechecks_the_version_before_its_sql(
     assert injected == [True]
     assert created == []
     with connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == ((8,) if planted == 3 else (99,))
+        assert db.execute("PRAGMA user_version").fetchone() == ((9,) if planted == 3 else (99,))
