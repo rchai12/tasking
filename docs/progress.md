@@ -482,3 +482,12 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
 - Follow-ups:
   - Resolved: the probe's Store(PATH) str-vs-Path bug (Corrections item 3) was fixed by the architect in docs/verification/probe-07a.py; probe-07a.py now prints two ok lines and FAILURES 0
   - The architect's nine unmarked given cases (Corrections item 2) pass unedited: tests/integration/test_calendar_queue.py is 45 passed alone, full suite 2409 passed 0 failed 0 skipped 0 xfailed; scripts/check.py ends All checks passed. with 100% coverage; schema reports 9 9; git diff HEAD --name-only -- src scripts tests and git status --porcelain -- src scripts tests match the rescoped gates exactly; git diff HEAD --numstat -- tests shows 78  17 for test_calendar_queue.py and the other eleven rows unchanged; ruff format --check . is clean; pip list line count unchanged at 52; all nine searches silent
+
+## Phase 7b: The calendar planner (2026-12-29)
+- Tests: 2409 -> 2452 (given 43)
+- New public names: calendar_plan: DONE_PREFIX, KIND_MESSAGE, EVENT_MESSAGE, CalendarPlanError, Plannable, Linked, DesiredEvent, Operation, plan_events, plan_operations
+- Changed files: 4
+- Deviations:
+  - Confirmed Start line 2409 passed, 43 xfailed before any change, per the spec's Start instruction
+- Follow-ups:
+  - None

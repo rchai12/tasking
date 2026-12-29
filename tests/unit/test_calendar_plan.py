@@ -98,7 +98,6 @@ def link_of(event) -> FakeLink:
     return FakeLink(event.kind, event.title, event.zone, event.day, event.start, event.end)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_task_with_no_deadline_and_no_work_wants_no_event() -> None:
     from docket import calendar_plan
 
@@ -109,7 +108,6 @@ def test_a_task_with_no_deadline_and_no_work_wants_no_event() -> None:
     assert issubclass(calendar_plan.CalendarPlanError, ValueError)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_deadline_with_no_time_given_is_an_all_day_event_on_its_local_date() -> None:
     from docket import calendar_plan
 
@@ -120,7 +118,6 @@ def test_a_deadline_with_no_time_given_is_an_all_day_event_on_its_local_date() -
         event.kind = "work"
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_the_local_date_of_an_all_day_event_follows_the_deadlines_own_zone() -> None:
     from docket import calendar_plan
 
@@ -131,7 +128,6 @@ def test_the_local_date_of_an_all_day_event_follows_the_deadlines_own_zone() -> 
     assert planned == (all_day_event(calendar_plan, day=DST_DAY),)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_deadline_with_a_time_is_a_thirty_minute_timed_event() -> None:
     from docket import calendar_plan
 
@@ -139,14 +135,12 @@ def test_a_deadline_with_a_time_is_a_thirty_minute_timed_event() -> None:
     assert planned == (timed_event(calendar_plan),)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_work_time_is_a_timed_event_of_its_own_length() -> None:
     from docket import calendar_plan
 
     assert calendar_plan.plan_events(task(work=work_time())) == (work_event(calendar_plan),)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_task_with_both_wants_the_deadline_event_first() -> None:
     from docket import calendar_plan
 
@@ -157,7 +151,6 @@ def test_a_task_with_both_wants_the_deadline_event_first() -> None:
     assert calendar_plan.plan_events(started) == expected
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_done_task_keeps_its_events_with_done_in_front_of_the_title() -> None:
     from docket import calendar_plan
 
@@ -172,7 +165,6 @@ def test_a_done_task_keeps_its_events_with_done_in_front_of_the_title() -> None:
     assert planned == (calendar_plan.Operation("patch", "deadline", patched),)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_cancelled_task_wants_no_event_at_all() -> None:
     from docket import calendar_plan
 
@@ -180,7 +172,6 @@ def test_a_cancelled_task_wants_no_event_at_all() -> None:
     assert calendar_plan.plan_events(cancelled) == ()
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "fields",
     [
@@ -219,7 +210,6 @@ def test_an_event_is_either_all_day_or_timed_and_never_empty(fields: tuple) -> N
     assert raised.value.__cause__ is None
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_event_of_an_unknown_kind_is_refused() -> None:
     from docket import calendar_plan
 
@@ -229,7 +219,6 @@ def test_an_event_of_an_unknown_kind_is_refused() -> None:
     assert raised.value.__cause__ is None
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_an_event_with_no_link_is_an_insert() -> None:
     from docket import calendar_plan
 
@@ -240,7 +229,6 @@ def test_an_event_with_no_link_is_an_insert() -> None:
         planned[0].action = "patch"
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_a_link_with_no_event_is_a_delete_and_carries_no_event() -> None:
     from docket import calendar_plan
 
@@ -255,7 +243,6 @@ def test_a_link_with_no_event_is_a_delete_and_carries_no_event() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize("kind", ["deadline", "timed", "work"], ids=["deadline", "timed", "work"])
 def test_nothing_is_planned_when_the_link_already_matches(kind: str) -> None:
     from docket import calendar_plan
@@ -274,7 +261,6 @@ def test_nothing_is_planned_when_the_link_already_matches(kind: str) -> None:
     assert calendar_plan.plan_operations(held_task, held) == ()
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "held",
     [
@@ -293,7 +279,6 @@ def test_a_link_that_differs_in_any_field_is_a_patch(held: FakeLink) -> None:
     assert planned == (expected,)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "held",
     [
@@ -310,7 +295,6 @@ def test_a_timed_link_that_differs_in_start_or_end_is_a_patch(held: FakeLink) ->
     assert planned == (expected,)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "held",
     [
@@ -329,7 +313,6 @@ def test_a_work_link_that_differs_is_a_patch(held: FakeLink) -> None:
     assert planned == (expected,)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_the_operations_come_deadline_first_and_one_per_kind() -> None:
     from docket import calendar_plan
 
@@ -347,7 +330,6 @@ def test_the_operations_come_deadline_first_and_one_per_kind() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize(
     "case",
     ["deadline", "work", "chicago-date", "chicago-timed"],
@@ -378,7 +360,6 @@ def test_each_event_keeps_the_zone_it_was_given(case: str) -> None:
     assert planned == (all_day_event(calendar_plan), work_event(calendar_plan, zone=OTHER_ZONE))
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 @pytest.mark.parametrize("order", ["last-matches", "last-differs"])
 def test_when_two_links_share_a_kind_the_last_one_is_compared(order: str) -> None:
     from docket import calendar_plan
@@ -395,7 +376,6 @@ def test_when_two_links_share_a_kind_the_last_one_is_compared(order: str) -> Non
     assert planned == (expected,)
 
 
-@pytest.mark.xfail(strict=True, reason=MARK)
 def test_planning_reads_no_clock_no_ids_and_no_store(monkeypatch, capsys) -> None:
     from docket import calendar_plan
 
