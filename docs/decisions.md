@@ -278,3 +278,19 @@ Owner chose: the `langgraph` project, whose app was called Conductor (the two ar
 5. **Handoff removed.** `docs/handoffs/langgraph.md` is deleted (git history keeps it). The email service and finances handoffs stay.
 6. **Test-isolation rules stay.** The rules in `AGENTS.md` and `docs/phase-conventions.md` that say never to connect to Conductor or Hermes while working remain valid, as isolation rules for tests.
 7. **Later fix, phase 4e.** The server's `INSTRUCTIONS` wording and the help text of `docket mcp serve` still name Conductor. A small phase 4e corrects them; this decision changes no code.
+
+## Stage 7 Google Calendar writes (2026-12-29)
+
+Owner chose: Stage 7 is split into phases 7a to 7e. This decision changes no code.
+
+1. **Dependency.** `httpx2` moves from a dev dependency to a runtime dependency. It is declared in Phase 7c and no earlier (owner approved).
+2. **Sign-in.** A desktop OAuth client, with `google.client_id` and `google.client_secret` held in the Keychain through `docket.keychain`.
+3. **Scope.** `calendar.app.created` only.
+4. **Event ids.** The app generates each event's id and stores it locally.
+5. **Event shape.** An all-day event when no time was given, a 30-minute timed event when a time was, with a popup alert at the start.
+6. **Title edits.** A title edit queues a calendar write. The title goes out verbatim, with the `Done: ` prefix when the task is done.
+7. **Problems.** Derived on read as `calendar_queued`, `calendar_failing` and `google_token_expired`; there is no alerts table.
+8. **Draining.** A `docket-calendar` thread drains the queue.
+9. **No backfill.** Existing tasks are not written to the calendar, and there is no manual push command.
+
+Consequences: `docs/architecture.md` is updated (the planned-tables line and the calendar data-out line).
