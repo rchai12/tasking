@@ -73,7 +73,6 @@ def queue(opened: Store, task_id: str, **changes: Any) -> Any:
         return opened.queue_calendar_write(task_id, **row)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_names() -> None:
     from docket import domain
 
@@ -89,7 +88,6 @@ def test_the_names() -> None:
     assert domain.DEADLINE_EVENT_MINUTES == 30
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_the_two_calendar_tables_hold_their_columns(store: Store) -> None:
     queued = store._connection.execute("PRAGMA table_info(calendar_queue)").fetchall()
     linked = store._connection.execute("PRAGMA table_info(calendar_links)").fetchall()
@@ -123,7 +121,6 @@ def test_the_two_calendar_tables_hold_their_columns(store: Store) -> None:
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_queued_write_comes_back_numbered_and_due_at_once(store: Store) -> None:
     task_id = add(store)
     write = queue(store, task_id)
@@ -135,7 +132,6 @@ def test_a_queued_write_comes_back_numbered_and_due_at_once(store: Store) -> Non
     assert store.calendar_writes() == [write]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_queueing_again_supersedes_the_row_and_keeps_its_id_event_and_first_queued_at(
     store: Store,
 ) -> None:
@@ -147,7 +143,6 @@ def test_queueing_again_supersedes_the_row_and_keeps_its_id_event_and_first_queu
     assert store.calendar_writes() == [again]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_superseding_clears_a_claim_and_the_attempts(store: Store) -> None:
     task_id = add(store)
     write = queue(store, task_id)
@@ -157,7 +152,6 @@ def test_superseding_clears_a_claim_and_the_attempts(store: Store) -> None:
     assert (again.attempts, again.claimed_at, again.next_try_at) == (0, None, LATER)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_deadline_and_a_work_event_are_two_rows_of_one_task(store: Store) -> None:
     task_id = add(store)
     queue(store, task_id)
@@ -168,7 +162,6 @@ def test_a_deadline_and_a_work_event_are_two_rows_of_one_task(store: Store) -> N
     ]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_claiming_takes_what_is_due_and_leaves_what_is_not(store: Store) -> None:
     first = add(store, "Pay rent")
     second = add(store, "Call the bank")
@@ -182,7 +175,6 @@ def test_claiming_takes_what_is_due_and_leaves_what_is_not(store: Store) -> None
     assert [row.claimed_at for row in claimed] == [LATER]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_claim_holds_until_it_goes_stale(store: Store) -> None:
     task_id = add(store)
     queue(store, task_id)
@@ -197,7 +189,6 @@ def test_a_claim_holds_until_it_goes_stale(store: Store) -> None:
     assert [row.id for row in stale] == ["c1"]
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_failing_a_write_counts_the_attempt_releases_it_and_moves_the_next_try(
     store: Store,
 ) -> None:
@@ -211,7 +202,6 @@ def test_failing_a_write_counts_the_attempt_releases_it_and_moves_the_next_try(
     assert (row.attempts, row.claimed_at, row.next_try_at) == (1, None, LATER)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_settling_an_insert_removes_the_row_and_records_what_was_written(store: Store) -> None:
     task_id = add(store)
     write = queue(store, task_id)
@@ -235,7 +225,6 @@ def test_settling_an_insert_removes_the_row_and_records_what_was_written(store: 
     assert link.written_at == LATER
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_settling_a_patch_rewrites_the_one_link(store: Store) -> None:
     task_id = add(store)
     first = queue(store, task_id)
@@ -248,7 +237,6 @@ def test_settling_a_patch_rewrites_the_one_link(store: Store) -> None:
     assert (link.event_id, link.day, link.start_at, link.end_at) == (EVENT, None, START, END)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_settling_a_delete_removes_the_row_and_the_link(store: Store) -> None:
     task_id = add(store)
     first = queue(store, task_id)
@@ -285,7 +273,6 @@ def test_settling_a_delete_removes_the_row_and_the_link(store: Store) -> None:
     ],
     ids=["queue", "claim", "fail", "settle"],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_every_calendar_write_needs_a_transaction(store: Store, write: Any) -> None:
     task_id = add(store)
     row = {
@@ -322,6 +309,9 @@ def test_every_calendar_write_needs_a_transaction(store: Store, write: Any) -> N
             "invalid calendar write",
         ),
         ({"action": "delete"}, "invalid calendar write"),
+        ({"day": None, "start_at": END, "end_at": START}, "invalid calendar write"),
+        ({"day": None, "start_at": START, "end_at": START}, "invalid calendar write"),
+        ({"action": 7}, "invalid calendar action"),
     ],
     ids=[
         "kind",
@@ -337,9 +327,11 @@ def test_every_calendar_write_needs_a_transaction(store: Store, write: Any) -> N
         "no-end",
         "naive",
         "delete-with-fields",
+        "backwards",
+        "same-instant",
+        "action-type",
     ],
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_calendar_write_that_breaks_a_rule_is_refused(
     store: Store, changes: dict[str, Any], message: str
 ) -> None:
@@ -349,7 +341,6 @@ def test_a_calendar_write_that_breaks_a_rule_is_refused(
     assert store.calendar_writes() == []
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_write_for_an_unknown_task_is_refused(store: Store) -> None:
     with pytest.raises(StoreError, match=UNKNOWN_TASK_MESSAGE):
         queue(store, "t9")
@@ -358,7 +349,6 @@ def test_a_write_for_an_unknown_task_is_refused(store: Store) -> None:
 @pytest.mark.parametrize(
     "write_id", ["c9", "c0", "p1", "x", ""], ids=["gone", "zero", "post", "bad", "empty"]
 )
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_settling_or_failing_a_write_that_is_not_there_is_refused(
     store: Store, write_id: str
 ) -> None:
@@ -371,7 +361,6 @@ def test_settling_or_failing_a_write_that_is_not_there_is_refused(
             store.fail_calendar_write(write_id, claimed_at=None, next_try_at=T0)
 
 
-@pytest.mark.xfail(reason=MARK, strict=True)
 def test_a_bad_stored_calendar_time_is_refused(store: Store, path: Path) -> None:
     task_id = add(store)
     queue(store, task_id)
@@ -380,3 +369,75 @@ def test_a_bad_stored_calendar_time_is_refused(store: Store, path: Path) -> None
     raw.close()
     with pytest.raises(StoreError, match="invalid stored calendar time"):
         store.calendar_writes()
+
+
+# Corrections item 2 of the spec: added once the code existed, so these three carry no marker.
+
+
+@pytest.mark.parametrize(
+    "task_id", ["t9", "x", "c1", ""], ids=["gone", "bad", "wrong-letter", "empty"]
+)
+def test_reading_a_task_that_is_not_there_gives_nothing(store: Store, task_id: str) -> None:
+    owner = add(store)
+    written = queue(store, owner)
+    with store.transaction():
+        store.settle_calendar_write(written.id, calendar_id=CALENDAR, at=LATER)
+    work = queue(store, owner, kind="work", event_id=OTHER, day=None, start_at=START, end_at=END)
+    assert store.calendar_writes() == [work]
+    assert [link.kind for link in store.calendar_links(owner)] == ["deadline"]
+    assert store.calendar_writes(task_id) == []
+    assert store.calendar_links(task_id) == []
+
+
+def test_failing_with_a_claim_that_does_not_match_changes_nothing(store: Store) -> None:
+    task_id = add(store)
+    queue(store, task_id)
+    with store.transaction():
+        (claimed,) = store.claim_calendar_writes(at=T0, stale_before=T0 - timedelta(minutes=5))
+    with store.transaction():
+        store.fail_calendar_write(claimed.id, claimed_at=None, next_try_at=LATER)
+    (row,) = store.calendar_writes()
+    assert (row.attempts, row.claimed_at, row.next_try_at) == (0, T0, T0)
+
+
+def test_the_two_tables_refuse_a_row_that_breaks_their_own_rules(store: Store, path: Path) -> None:
+    add(store)
+    raw = sqlite3.connect(path, isolation_level=None)
+    row: dict[str, Any] = {
+        "task": 1,
+        "kind": "work",
+        "action": "insert",
+        "event_id": OTHER,
+        "title": "Pay rent",
+        "zone": ZONE,
+        "day": DAY.isoformat(),
+        "queued_at": T0.isoformat(),
+        "next_try_at": T0.isoformat(),
+    }
+
+    def insert(**changes: Any) -> None:
+        values = row | changes
+        names = ", ".join(values)
+        marks = ", ".join("?" for _ in values)
+        statement = f"INSERT INTO calendar_queue ({names}) VALUES ({marks})"
+        raw.execute(statement, tuple(values.values()))
+
+    try:
+        insert()
+        with pytest.raises(sqlite3.IntegrityError):
+            insert()
+        with pytest.raises(sqlite3.IntegrityError):
+            insert(kind="deadline", start_at=START.isoformat(), end_at=END.isoformat())
+        with pytest.raises(sqlite3.IntegrityError):
+            insert(kind="deadline", event_id="abcd")
+        with pytest.raises(sqlite3.IntegrityError):
+            insert(kind="deadline", day="2026-13-45")
+        with pytest.raises(sqlite3.IntegrityError):
+            raw.execute(
+                "INSERT INTO calendar_links (task, kind, event_id, calendar_id, title, zone, "
+                "day, start_at, end_at, written_at) "
+                "VALUES (1, 'deadline', ?, ?, 'Pay rent', ?, NULL, NULL, NULL, ?)",
+                (EVENT, CALENDAR, ZONE, T0.isoformat()),
+            )
+    finally:
+        raw.close()

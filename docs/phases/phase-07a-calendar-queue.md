@@ -287,20 +287,28 @@ spec knows where it went.
    `StoreError(CALENDAR_WRITE_MESSAGE)` unless either the action is `delete` and `title`, `zone`,
    `day`, `start_at` and `end_at` are all None, or the action is not `delete` and `title` and `zone`
    are non-empty strings and exactly one of `day` and the pair (`start_at`, `end_at`) is given, both
-   instants being UTC with `end_at` after `start_at`. On success the row for `(task, kind)` is
+   instants being UTC with `end_at` after `start_at`. That test lives in the module-level helper
+   `_calendar_shape_ok(action, title, zone, day, start_at, end_at) -> bool`, and its UTC and
+   ordering conditions are **one** condition,
+   `start_at.tzinfo is not UTC or end_at.tzinfo is not UTC or end_at <= start_at`, not three
+   statements (Corrections item 1). On success the row for `(task, kind)` is
    inserted, or updated in place keeping its `number`, its `event_id` and its `queued_at` and
    setting `attempts = 0`, `next_try_at = at` and `claimed_at = NULL`. The stored row is returned.
 7. **Reading and claiming.**
 
    ```python
    def calendar_writes(self, task_id: str | None = None) -> list[CalendarWrite]: ...
+   def calendar_links(self, task_id: str) -> list[CalendarLink]: ...
    def claim_calendar_writes(
        self, *, at: datetime, stale_before: datetime
    ) -> list[CalendarWrite]: ...
    ```
 
-   `calendar_writes` returns every row, or one task's rows, ordered by `number`; an unknown or
-   malformed task id gives `[]`, as `reminders` does. `claim_calendar_writes` requires a transaction
+   `calendar_writes` returns every row, or one task's rows, ordered by `number`, and
+   `calendar_links` one task's links ordered by `kind`; an unknown or malformed task id gives `[]`
+   for both, as `reminders` does, and it does so through `_row_number` returning None into
+   `WHERE task = ?`, with no Python branch of its own (Corrections item 1).
+   `claim_calendar_writes` requires a transaction
    and a UTC `stale_before`, and claims every row whose `next_try_at <= at` and which is either
    unclaimed or whose `claimed_at < stale_before`, setting `claimed_at = at` and returning the
    claimed rows in `number` order.
@@ -329,12 +337,14 @@ spec knows where it went.
 
 ## Given files
 
-Committed with this spec. Every test below is behind a strict `xfail` whose reason is
-`Phase 7a given test: remove this marker`, and every one fails today.
+Committed with this spec. Every test below **except Corrections item 2's three** is behind a strict
+`xfail` whose reason is `Phase 7a given test: remove this marker`, and every one of those fails
+today. Corrections item 2's tests were added after the code existed, so they carry no marker; read
+that item before you touch them.
 
 | Path | What it is | Cases |
 | --- | --- | --- |
-| `tests/integration/test_calendar_queue.py` | new: the migration's columns, the six store methods, superseding, claiming, failing, settling, and every refusal | 36 |
+| `tests/integration/test_calendar_queue.py` | new: the migration's columns, the six store methods, superseding, claiming, failing, settling, every refusal, and (unmarked, Corrections item 2) the two reads of a task that is not there, a claim that does not match, and the tables' own rules | 45 |
 | `tests/integration/test_store.py` | re-pin: `SCHEMA_VERSION == 9` and `user_version` 9 | 2 |
 | `tests/integration/test_store_migrate.py` | re-pin: two `user_version(path) == 9` | 2 |
 | `tests/integration/test_store_links.py` | re-pin: `len(MIGRATIONS) == 9` and a version-1 upgrade reaching 9 | 2 |
@@ -347,7 +357,8 @@ Committed with this spec. Every test below is behind a strict `xfail` whose reas
 | `tests/integration/test_reference_migration.py` | re-pin: a new and a populated version-2 database both reaching 9 | 2 |
 | `tests/integration/test_reference_coverage.py` | re-pin: a version-1 database keeping its rows through every migration | 1 |
 
-Given test count: **55 cases** in 32 marked sites (36 new, 19 re-pinned). The two populated-database
+Given test count: **64 cases** (45 new, 19 re-pinned), of which **55 are in 32 marked sites** and
+nine are Corrections item 2's unmarked cases. The two populated-database
 upgrades that earlier migration phases carried are `test_reference_migration.py`'s `populated-v2`
 case and `test_reference_coverage.py`'s version-1 case; both are re-pinned rather than rewritten, so
 migration 9 is proved to carry real rows forward.
@@ -355,7 +366,8 @@ migration 9 is proved to carry real rows forward.
 ## Tests to write
 
 None. If you find a case the given tests miss, and coverage demands it, stop and report it rather
-than editing a given file.
+than editing a given file. That is what happened on 2026-12-28, and the answer was Corrections
+item 2: the architect wrote the missing cases, you do not.
 
 ## Scope
 
@@ -366,7 +378,7 @@ than editing a given file.
 | `src/docket/store.py` | requirements 2, 4, 5, 6, 7, 8 |
 | `src/docket/_store_calendar.py` | new: the SQL for both tables, in the `_store_posts.py` style, taking a connection and primitives and doing no validation |
 | `scripts/critical_modules.txt` | requirement 9: one line |
-| the 12 given test files | delete the markers only (see Acceptance) |
+| the 12 given test files | delete the markers only (see Acceptance). Corrections item 2's nine unmarked cases in `tests/integration/test_calendar_queue.py` are the architect's: leave them exactly as they are |
 | `docs/progress.md` | one `## Phase 7a:` entry |
 
 No other file. In particular not `pyproject.toml`, not `src/docket/core.py`, not `docs/`.
@@ -403,14 +415,15 @@ No other file. In particular not `pyproject.toml`, not `src/docket/core.py`, not
 
 | Command | Must show |
 | --- | --- |
-| `.venv/bin/python -m pytest --no-cov -q` | at least `2400 passed`, 0 failed, 0 skipped, 0 xfailed |
-| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; `tests (core): passed`; at least 2400 passed (N 2364 + 36 new given tests), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
-| `.venv/bin/python -m pytest tests/integration/test_calendar_queue.py --no-cov -q` | `36 passed` |
+| `.venv/bin/python -m pytest --no-cov -q` | at least `2409 passed`, 0 failed, 0 skipped, 0 xfailed |
+| `.venv/bin/python scripts/check.py --first core` | last line `All checks passed.`; `tests (core): passed`; at least 2409 passed (N 2364 + 45 new given cases), 0 failed, 0 skipped, 0 xfailed; no warnings summary; every line of the `Sections:` table shows 0 failed |
+| `.venv/bin/python -m pytest tests/integration/test_calendar_queue.py --no-cov -q` | `45 passed` |
 | `.venv/bin/python -c "from docket import schema; print(len(schema.MIGRATIONS), schema.SCHEMA_VERSION)"` | `9 9` |
 | `.venv/bin/python -m coverage report --show-missing` | `TOTAL` at `100%`, 0 missing and 0 partial branches, with `src/docket/_store_calendar.py` among the measured files |
-| `git diff HEAD --name-only` | exactly these six paths: `docs/progress.md`, `scripts/critical_modules.txt`, `src/docket/_store_calendar.py`, `src/docket/domain.py`, `src/docket/schema.py` and `src/docket/store.py`, plus the 12 given test files; nothing else, and in particular no `src/docket/calendar_plan.py` |
-| `git diff HEAD --numstat -- tests` | twelve rows, all deletions except one: `0\t17` for `tests/integration/test_calendar_queue.py`, `0\t2` for `test_store.py`, `test_store_migrate.py`, `test_store_links.py` and `test_store_coordination.py`, `0\t1` for `test_prune_store.py`, `test_server.py`, `test_reminder_storage_edges.py`, `test_audit_link_key_contracts.py`, `test_reference_migration.py` and `test_reference_coverage.py`, and `1\t1` for `test_store_safety_coverage.py`, whose marked line becomes `    [pytest.param(3), 99],` |
-| `.venv/bin/python docs/verification/probe-07a.py` | two `ok` lines, last line `FAILURES 0` |
+| `git diff HEAD --name-only -- src scripts tests` | exactly `scripts/critical_modules.txt`, `src/docket/domain.py`, `src/docket/schema.py`, `src/docket/store.py` and the 12 given test files; nothing else, and in particular no `src/docket/calendar_plan.py`. (The paths are scoped to `src scripts tests` because Stage 4's documents are still uncommitted in this tree; `docs/progress.md` is checked by `check_reports.py` instead.) |
+| `git status --porcelain -- src scripts tests` | the same paths, plus exactly one untracked line, `?? src/docket/_store_calendar.py`: a new file does not appear in `git diff HEAD` |
+| `git diff HEAD --numstat -- tests` | twelve rows. Eleven are deletions only: `0\t2` for `test_store.py`, `test_store_migrate.py`, `test_store_links.py` and `test_store_coordination.py`, `0\t1` for `test_prune_store.py`, `test_server.py`, `test_reminder_storage_edges.py`, `test_audit_link_key_contracts.py`, `test_reference_migration.py` and `test_reference_coverage.py`, and `1\t1` for `test_store_safety_coverage.py`, whose marked line becomes `    [pytest.param(3), 99],`. The twelfth, `tests/integration/test_calendar_queue.py`, shows **17 deletions** (the markers) and insertions that are Corrections item 2's three test functions, its three parametrize cases and its one comment line, and nothing else: read that diff rather than counting it |
+| `.venv/bin/python docs/verification/probe-07a.py` | two `ok` lines, last line `FAILURES 0` (the probe was corrected on 2026-12-28, Corrections item 3) |
 | `.venv/bin/python -m ruff format --check .` | nothing to reformat |
 | `.venv/bin/python scripts/check_reports.py --phase 7a` | `Reports OK.` |
 | `.venv/bin/python -m pip list \| wc -l` | the same number as before the phase |
@@ -433,7 +446,59 @@ Search 1 is the marker rule: all 32 sites are gone. Search 2 is Stage 7's hard b
 outbound HTTP arrives before 7c; it prints nothing today, since `src/` has no HTTP client at all.
 **Search 3 is the trim**: the planner and every name that belongs to it stay out of 7a entirely,
 in the package, in the tooling list and in the tests. It prints nothing today, and it must still
-print nothing when you are finished. Searches 4, 5 and 6 keep the new SQL module what it is: no vendor, no secret, no
-timezone arithmetic, no clock, no id, no setting. Searches 7, 8 and 9 are standing rules from
-Phases 4b and 4e. Nothing here forbids the word `calendar`, which the new module and the new tables
-obviously carry.
+print nothing when you are finished. Searches 4, 5 and 6 keep the new SQL module what it is: no
+vendor, no secret, no timezone arithmetic, no clock, no id, no setting. Searches 7, 8 and 9 are
+standing rules from Phases 4b and 4e. Nothing here forbids the word `calendar`, which the new
+module and the new tables obviously carry.
+
+## Corrections
+
+1. **2026-12-28, the coder's three deviations are approved, and this spec now describes them
+   (architect's decision).** The coder reached 100% coverage of the critical modules, found that
+   two paths the spec's prose demanded could not be reached without tests the spec did not provide,
+   and redesigned rather than add tests, which "Tests to write: None" required of it. All three are
+   accepted as written, because each is behaviour-identical to the spec's prose and strictly less
+   code than the alternative:
+
+   - **The ordering check folded into the tzinfo condition** (`src/docket/store.py:296-300`).
+     Requirement 6 still demands that `end_at` be after `start_at`; the correction is only that
+     this is **one** condition with the UTC test, not a separate statement. Restoring a separate
+     `if end_at <= start_at: return False` would add a branch whose only purpose is to be covered.
+     The behaviour is pinned instead by Corrections item 2's `backwards` and `same-instant` cases.
+   - **The malformed-task-id case pushed into SQL** (`src/docket/store.py:1119-1124,1168-1171`,
+     `src/docket/_store_calendar.py:65-78,105-110`). `_row_number` returns None, which
+     `WHERE task = ?` matches against no row, so `[]` comes out with no Python branch. This was
+     never a deviation from a code block: the spec names no function in `_store_calendar.py`, and
+     the guide's "Reasonable variations" allows its naming and query shape. Requirement 7 now says
+     so, and Corrections item 2's `test_reading_a_task_that_is_not_there_gives_nothing` pins it.
+   - **The unused `select_link` helper removed.** Dead code with no caller; removing it is what the
+     coverage rule requires.
+2. **2026-12-28, nine given cases added, unmarked (architect's defect).** Three behaviours of the
+   final code had no deciding test, which made them unpinned and left spot check S13 unable to
+   bite. The architect wrote them, in `tests/integration/test_calendar_queue.py`, **after** the
+   code existed, so they carry **no `xfail` marker**: a strict marker would XPASS and fail. The
+   marker rule applies to the state in which a given file is committed, not to a correction made
+   afterwards.
+
+   - `test_a_calendar_write_that_breaks_a_rule_is_refused` gains `backwards`, `same-instant` and
+     `action-type` (+3 cases).
+   - `test_reading_a_task_that_is_not_there_gives_nothing`, parametrized `gone`, `bad`,
+     `wrong-letter`, `empty` (+4 cases), covering both `calendar_writes` and `calendar_links` while
+     real rows exist for the real task.
+   - `test_failing_with_a_claim_that_does_not_match_changes_nothing` (+1 case), which pins the
+     `claimed_at IS ?` guard positively: a worker holding a stale claim cannot release a row that
+     was claimed again.
+   - `test_the_two_tables_refuse_a_row_that_breaks_their_own_rules` (+1 case), which pins
+     requirement 1's `UNIQUE (task, kind)` and four of its `CHECK`s through raw SQL, since the
+     tables are the second line of defence and no other test reaches them.
+
+   The counts move with it: given tests **64 cases** (55 marked, 9 unmarked), the whole file
+   **45 passed**, and the finished suite **at least 2409 passed** (2364 + 45). The Start line is
+   unchanged: it describes the committed package, and the coder confirmed it as
+   `2345 passed, 55 xfailed`.
+3. **2026-12-28, the probe could not run (architect's defect, found by the coder).**
+   `docs/verification/probe-07a.py` passed `sys.argv[2]` to `Store(...)` as a bare `str`;
+   `Store.__init__` takes a `pathlib.Path` and `_startup_gate` calls `path.with_name(...)`, so both
+   children died with `AttributeError`. Every other probe (05b, 05d, 05e, 05f) wraps its path in
+   `Path(...)`, and this one now does too. The rest of the probe was re-traced against the real
+   signatures in `src/docket/store.py`; nothing else was wrong. No requirement changed.

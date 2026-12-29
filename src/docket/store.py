@@ -12,6 +12,7 @@ from typing import cast
 
 from docket import (
     _store_audit,
+    _store_calendar,
     _store_digests,
     _store_keys,
     _store_links,
@@ -39,8 +40,13 @@ NESTED_MESSAGE = "a transaction is already open"
 UNKNOWN_TASK_MESSAGE = "unknown task"
 UNKNOWN_LINK_MESSAGE = "unknown link"
 PRUNE_RUN_MESSAGE = "invalid prune run"
+CALENDAR_KIND_MESSAGE = "invalid calendar kind"
+CALENDAR_ACTION_MESSAGE = "invalid calendar action"
+EVENT_ID_MESSAGE = "invalid event id"
+CALENDAR_WRITE_MESSAGE = "invalid calendar write"
+UNKNOWN_CALENDAR_WRITE_MESSAGE = "unknown calendar write"
 
-_ROW_ID = re.compile(r"[tlrpd]([1-9][0-9]*)")
+_ROW_ID = re.compile(r"[tlrpdc]([1-9][0-9]*)")
 
 
 class _Unchanged:
@@ -112,6 +118,38 @@ class Post:
     queued_at: datetime
     claimed_at: datetime | None
     sent_at: datetime | None
+
+
+@dataclass(frozen=True)
+class CalendarWrite:
+    id: str
+    task_id: str
+    kind: str
+    action: str
+    event_id: str
+    title: str | None
+    zone: str | None
+    day: date | None
+    start_at: datetime | None
+    end_at: datetime | None
+    attempts: int
+    queued_at: datetime
+    next_try_at: datetime
+    claimed_at: datetime | None
+
+
+@dataclass(frozen=True)
+class CalendarLink:
+    task_id: str
+    kind: str
+    event_id: str
+    calendar_id: str
+    title: str
+    zone: str
+    day: date | None
+    start_at: datetime | None
+    end_at: datetime | None
+    written_at: datetime
 
 
 @dataclass(frozen=True)
@@ -235,6 +273,32 @@ def _task_ids(value: object) -> bool:
 def _check_retry_key(key: object, message: str) -> None:
     if not domain.valid_request_key(key):
         raise StoreError(message)
+
+
+def _calendar_shape_ok(
+    action: str,
+    title: str | None,
+    zone: str | None,
+    day: date | None,
+    start_at: datetime | None,
+    end_at: datetime | None,
+) -> bool:
+    if action == "delete":
+        return (
+            title is None and zone is None and day is None and start_at is None and end_at is None
+        )
+    if not isinstance(title, str) or not title or not isinstance(zone, str) or not zone:
+        return False
+    has_day = day is not None
+    has_times = start_at is not None or end_at is not None
+    if has_day == has_times:
+        return False
+    if has_times:
+        if start_at is None or end_at is None:
+            return False
+        if start_at.tzinfo is not UTC or end_at.tzinfo is not UTC or end_at <= start_at:
+            return False
+    return True
 
 
 def _digest_day(day: object) -> date:
@@ -989,6 +1053,165 @@ class Store:
             at=cast(datetime, _utc(row["at"], "prune time", day.isoformat())),
             links=row["links"],
             keys=row["keys"],
+        )
+
+    def queue_calendar_write(
+        self,
+        task_id: str,
+        *,
+        kind: str,
+        action: str,
+        event_id: str,
+        title: str | None,
+        zone: str | None,
+        day: date | None,
+        start_at: datetime | None,
+        end_at: datetime | None,
+        at: datetime,
+    ) -> CalendarWrite:
+        self._require_write(at)
+        number = self._require_task(task_id)
+        if not isinstance(kind, str) or kind not in domain.CALENDAR_KINDS:
+            raise StoreError(CALENDAR_KIND_MESSAGE)
+        if not isinstance(action, str) or action not in domain.CALENDAR_ACTIONS:
+            raise StoreError(CALENDAR_ACTION_MESSAGE)
+        if not domain.valid_event_id(event_id):
+            raise StoreError(EVENT_ID_MESSAGE)
+        if not _calendar_shape_ok(action, title, zone, day, start_at, end_at):
+            raise StoreError(CALENDAR_WRITE_MESSAGE)
+        existing = _store_calendar.select_queue_by_task_kind(self._connection, number, kind)
+        day_text = None if day is None else day.isoformat()
+        start_text = None if start_at is None else _instant(start_at)
+        end_text = None if end_at is None else _instant(end_at)
+        instant = _instant(at)
+        if existing is None:
+            cursor = _store_calendar.insert_queue(
+                self._connection,
+                number,
+                kind,
+                action,
+                event_id,
+                title,
+                zone,
+                day_text,
+                start_text,
+                end_text,
+                instant,
+                instant,
+            )
+            queue_number = int(cursor.lastrowid)
+        else:
+            queue_number = int(existing["number"])
+            _store_calendar.update_queue(
+                self._connection,
+                queue_number,
+                action,
+                title,
+                zone,
+                day_text,
+                start_text,
+                end_text,
+                instant,
+            )
+        row = _store_calendar.select_queue_by_number(self._connection, queue_number)
+        return self._calendar_write_from(cast(sqlite3.Row, row))
+
+    def calendar_writes(self, task_id: str | None = None) -> list[CalendarWrite]:
+        if task_id is None:
+            rows = _store_calendar.select_queue_all(self._connection)
+        else:
+            number = _row_number("t", task_id)
+            rows = _store_calendar.select_queue_for_task(self._connection, number)
+        return [self._calendar_write_from(row) for row in rows]
+
+    def claim_calendar_writes(self, *, at: datetime, stale_before: datetime) -> list[CalendarWrite]:
+        self._require_write(at)
+        self._require_utc(stale_before)
+        rows = _store_calendar.claim_queue(self._connection, _instant(at), _instant(stale_before))
+        return [
+            self._calendar_write_from(row)
+            for row in sorted(rows, key=lambda row: int(row["number"]))
+        ]
+
+    def fail_calendar_write(
+        self, write_id: str, *, claimed_at: datetime | None, next_try_at: datetime
+    ) -> None:
+        self._require_write(next_try_at)
+        number = self._require_calendar_write(write_id)
+        claimed_text = None if claimed_at is None else _instant(claimed_at)
+        _store_calendar.fail_queue(self._connection, number, claimed_text, _instant(next_try_at))
+
+    def settle_calendar_write(self, write_id: str, *, calendar_id: str, at: datetime) -> None:
+        self._require_write(at)
+        number = self._require_calendar_write(write_id)
+        row = cast(sqlite3.Row, _store_calendar.select_queue_by_number(self._connection, number))
+        task = int(row["task"])
+        kind = row["kind"]
+        _store_calendar.delete_queue(self._connection, number)
+        if row["action"] == "delete":
+            _store_calendar.delete_link(self._connection, task, kind)
+        else:
+            _store_calendar.upsert_link(
+                self._connection,
+                task,
+                kind,
+                row["event_id"],
+                calendar_id,
+                row["title"],
+                row["zone"],
+                row["day"],
+                row["start_at"],
+                row["end_at"],
+                _instant(at),
+            )
+
+    def calendar_links(self, task_id: str) -> list[CalendarLink]:
+        number = _row_number("t", task_id)
+        rows = _store_calendar.select_links(self._connection, number)
+        return [self._calendar_link_from(row) for row in rows]
+
+    def _require_calendar_write(self, write_id: str) -> int:
+        number = _row_number("c", write_id)
+        if number is None or (
+            _store_calendar.select_queue_by_number(self._connection, number) is None
+        ):
+            raise StoreError(UNKNOWN_CALENDAR_WRITE_MESSAGE)
+        return number
+
+    def _calendar_write_from(self, row: sqlite3.Row) -> CalendarWrite:
+        identifier = f"c{row['number']}"
+        day = None if row["day"] is None else date.fromisoformat(row["day"])
+        return CalendarWrite(
+            id=identifier,
+            task_id=f"t{row['task']}",
+            kind=row["kind"],
+            action=row["action"],
+            event_id=row["event_id"],
+            title=row["title"],
+            zone=row["zone"],
+            day=day,
+            start_at=_utc(row["start_at"], "calendar time", identifier),
+            end_at=_utc(row["end_at"], "calendar time", identifier),
+            attempts=row["attempts"],
+            queued_at=cast(datetime, _utc(row["queued_at"], "calendar time", identifier)),
+            next_try_at=cast(datetime, _utc(row["next_try_at"], "calendar time", identifier)),
+            claimed_at=_utc(row["claimed_at"], "calendar time", identifier),
+        )
+
+    def _calendar_link_from(self, row: sqlite3.Row) -> CalendarLink:
+        identifier = f"t{row['task']}"
+        day = None if row["day"] is None else date.fromisoformat(row["day"])
+        return CalendarLink(
+            task_id=identifier,
+            kind=row["kind"],
+            event_id=row["event_id"],
+            calendar_id=row["calendar_id"],
+            title=row["title"],
+            zone=row["zone"],
+            day=day,
+            start_at=_utc(row["start_at"], "calendar time", identifier),
+            end_at=_utc(row["end_at"], "calendar time", identifier),
+            written_at=cast(datetime, _utc(row["written_at"], "calendar time", identifier)),
         )
 
 

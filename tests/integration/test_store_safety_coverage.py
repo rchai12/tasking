@@ -152,7 +152,7 @@ def test_filtered_read_leaves_a_corrupt_row_and_accepts_zulu_time(
 
 @pytest.mark.parametrize(
     "planted",
-    [pytest.param(3, marks=pytest.mark.xfail(reason=MARK_7A, strict=True)), 99],
+    [pytest.param(3), 99],
 )
 def test_reference_rebuild_rechecks_the_version_before_its_sql(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, planted: int

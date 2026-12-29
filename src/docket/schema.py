@@ -268,6 +268,45 @@ BEGIN
 END;
 """
 
+MIGRATION_9 = """
+CREATE TABLE calendar_queue (
+    number INTEGER PRIMARY KEY AUTOINCREMENT,
+    task INTEGER NOT NULL REFERENCES tasks(number),
+    kind TEXT NOT NULL CHECK (kind IN ('deadline', 'work')),
+    action TEXT NOT NULL CHECK (action IN ('insert', 'patch', 'delete')),
+    event_id TEXT NOT NULL CHECK (length(event_id) BETWEEN 5 AND 1024),
+    title TEXT,
+    zone TEXT,
+    day TEXT CHECK (day IS NULL OR date(day) IS day),
+    start_at TEXT,
+    end_at TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    queued_at TEXT NOT NULL,
+    next_try_at TEXT NOT NULL,
+    claimed_at TEXT,
+    UNIQUE (task, kind),
+    CHECK ((action = 'delete') = (title IS NULL)),
+    CHECK ((action = 'delete') = (zone IS NULL)),
+    CHECK (action = 'delete' OR (day IS NULL) <> (start_at IS NULL)),
+    CHECK ((start_at IS NULL) = (end_at IS NULL))
+) STRICT;
+CREATE TABLE calendar_links (
+    task INTEGER NOT NULL REFERENCES tasks(number),
+    kind TEXT NOT NULL CHECK (kind IN ('deadline', 'work')),
+    event_id TEXT NOT NULL UNIQUE CHECK (length(event_id) BETWEEN 5 AND 1024),
+    calendar_id TEXT NOT NULL CHECK (length(calendar_id) BETWEEN 1 AND 1024),
+    title TEXT NOT NULL,
+    zone TEXT NOT NULL,
+    day TEXT CHECK (day IS NULL OR date(day) IS day),
+    start_at TEXT,
+    end_at TEXT,
+    written_at TEXT NOT NULL,
+    PRIMARY KEY (task, kind),
+    CHECK ((day IS NULL) <> (start_at IS NULL)),
+    CHECK ((start_at IS NULL) = (end_at IS NULL))
+) STRICT;
+"""
+
 MIGRATIONS: tuple[str, ...] = (
     MIGRATION_1,
     MIGRATION_2,
@@ -277,5 +316,6 @@ MIGRATIONS: tuple[str, ...] = (
     MIGRATION_6,
     MIGRATION_7,
     MIGRATION_8,
+    MIGRATION_9,
 )
 SCHEMA_VERSION = len(MIGRATIONS)

@@ -64,3 +64,16 @@ FAILING_PASSES_ALERT = 30
 QUEUE_STALE_MINUTES = 15
 PRUNE_AFTER_DAYS = 365
 CLAIM_MINUTES = 5
+
+CALENDAR_KINDS = ("deadline", "work")
+CALENDAR_ACTIONS = ("insert", "patch", "delete")
+DEADLINE_EVENT_MINUTES = 30
+_EVENT_ID_ALPHABET = frozenset("0123456789abcdefghijklmnopqrstuv")
+
+
+def valid_event_id(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and 5 <= len(value) <= 1024
+        and all(character in _EVENT_ID_ALPHABET for character in value)
+    )

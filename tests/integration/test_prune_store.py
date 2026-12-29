@@ -58,7 +58,6 @@ def add_rows(opened: Store, task_id: str, *, keys: int = 1, links: int = 1) -> N
             )
 
 
-@pytest.mark.xfail(reason="Phase 7a given test: remove this marker", strict=True)
 def test_the_names() -> None:
     assert SCHEMA_VERSION == 9
     assert len(MIGRATIONS) == 9

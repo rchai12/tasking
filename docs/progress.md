@@ -469,3 +469,16 @@ One entry per phase, written by the coder, in the form `docs/phase-conventions.m
 - Follow-ups:
   - git diff HEAD --numstat -- tests now shows 0  4 for tests/unit/test_retired_names.py (spec said 0  2); the extra two are the import line's removal, forced by ruff F401, not a coder-added test or marker change
   - docs/roadmap.md still needs the 4e update per the owner's decision, once this review passes
+
+## Phase 7a: The calendar queue (2026-12-28)
+- Tests: 2345 -> 2409 (given 64)
+- New public names: domain: CALENDAR_KINDS, CALENDAR_ACTIONS, DEADLINE_EVENT_MINUTES, valid_event_id; store: CalendarWrite, CalendarLink, CALENDAR_KIND_MESSAGE, CALENDAR_ACTION_MESSAGE, EVENT_ID_MESSAGE, CALENDAR_WRITE_MESSAGE, UNKNOWN_CALENDAR_WRITE_MESSAGE, queue_calendar_write, calendar_writes, claim_calendar_writes, fail_calendar_write, settle_calendar_write, calendar_links; _store_calendar: insert_queue, update_queue, select_queue_by_task_kind, select_queue_by_number, select_queue_all, select_queue_for_task, claim_queue, fail_queue, delete_queue, select_links, upsert_link, delete_link
+- Changed files: 18
+- Deviations:
+  - Start line confirmed as 2345 passed, 55 xfailed before any change, per spec
+  - queue_calendar_write's shape check folds the end_at-after-start_at ordering test into the same compound condition as the UTC tzinfo check (one if-statement, both outcomes already exercised by given tests) -- approved by Corrections item 1
+  - calendar_writes/calendar_links push the malformed-task-id case into SQL (WHERE task = ? with a None parameter matches no row) via split select_queue_all/select_queue_for_task helpers, instead of an explicit Python branch -- approved by Corrections item 1
+  - removed an unused _store_calendar.select_link (singular) helper that duplicated select_links and was never called -- approved by Corrections item 1
+- Follow-ups:
+  - Resolved: the probe's Store(PATH) str-vs-Path bug (Corrections item 3) was fixed by the architect in docs/verification/probe-07a.py; probe-07a.py now prints two ok lines and FAILURES 0
+  - The architect's nine unmarked given cases (Corrections item 2) pass unedited: tests/integration/test_calendar_queue.py is 45 passed alone, full suite 2409 passed 0 failed 0 skipped 0 xfailed; scripts/check.py ends All checks passed. with 100% coverage; schema reports 9 9; git diff HEAD --name-only -- src scripts tests and git status --porcelain -- src scripts tests match the rescoped gates exactly; git diff HEAD --numstat -- tests shows 78  17 for test_calendar_queue.py and the other eleven rows unchanged; ruff format --check . is clean; pip list line count unchanged at 52; all nine searches silent

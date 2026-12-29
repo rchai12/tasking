@@ -43,11 +43,12 @@ SECOND = "Synthetic probe task, revised"
 # and prints one JSON line.
 PRELUDE = """
 import json, sqlite3, sys
-from datetime import UTC, date, datetime
+from datetime import date, datetime
+from pathlib import Path
 sys.path[:0] = [sys.argv[1]]
 from docket.store import Store
 
-PATH = sys.argv[2]
+PATH = Path(sys.argv[2])
 """
 CONSTANTS = f"""
 T0 = datetime.fromisoformat({T0!r})
